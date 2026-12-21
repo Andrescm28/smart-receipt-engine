@@ -15,6 +15,13 @@
       "when": 1797875856179,
       "tag": "0001_fix_cashier_ip_admin_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797876303623,
+      "tag": "0002_tighten_read_access_by_role",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { LogOut, Home, Package, FileText, BarChart3, Users, Receipt, Store, ClipboardList, CheckSquare, Calculator } from 'lucide-react';
+import { LogOut, Home, Package, FileText, BarChart3, Users, Receipt, Store, ClipboardList, CheckSquare, Calculator, Shield } from 'lucide-react';
 import type { AppRole } from '@/hooks/useAuth';
 
 interface LayoutProps {
@@ -38,6 +38,7 @@ const Layout = ({ children, userRole, onLogout }: LayoutProps) => {
     { path: '/reports', label: 'Reportes', icon: BarChart3, roles: ['admin'] },
     { path: '/supermarkets', label: 'Supermercados', icon: Store, roles: ['admin'] },
     { path: '/users', label: 'Usuarios', icon: Users, roles: ['admin'] },
+    { path: '/access-security', label: 'Seguridad de acceso', icon: Shield, roles: ['admin'] },
     { path: '/emisor', label: 'Facturación Electrónica', icon: Receipt, roles: ['admin', 'accountant'] },
   ];
 

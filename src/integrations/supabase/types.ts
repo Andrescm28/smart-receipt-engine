@@ -63,6 +63,44 @@ export type Database = {
         }
         Relationships: []
       }
+      cashier_access_settings: {
+        Row: {
+          id: boolean
+          restriction_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          restriction_enabled?: boolean
+        }
+        Update: {
+          id?: boolean
+          restriction_enabled?: boolean
+        }
+        Relationships: []
+      }
+      cashier_allowed_ips: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          ip_address: unknown
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          ip_address: unknown
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          ip_address?: unknown
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string

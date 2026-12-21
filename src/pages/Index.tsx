@@ -14,6 +14,7 @@ import Supermarkets from "@/components/Supermarkets";
 import InventoryRequests from "@/components/InventoryRequests";
 import InventoryApprovals from "@/components/InventoryApprovals";
 import AccountantDashboard from "@/components/AccountantDashboard";
+import AccessSecurity from "@/components/AccessSecurity";
 import { useAuth } from "@/hooks/useAuth";
 
 export interface Product {
@@ -92,6 +93,7 @@ const Index = () => {
         <Route path="/billing" element={<Billing />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/users" element={<Users />} />
+        <Route path="/access-security" element={<AccessSecurity />} />
         <Route path="/supermarkets" element={<Supermarkets />} />
         <Route path="/emisor" element={<EmisorConfig />} />
         <Route path="/inventory-approvals" element={<InventoryApprovals />} />

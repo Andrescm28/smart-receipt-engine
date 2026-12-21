@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797875666569,
+      "tag": "0000_prepare_cashier_ip_allowlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797875856179,
+      "tag": "0001_fix_cashier_ip_admin_policies",
+      "breakpoints": true
+    }
+  ]
+}

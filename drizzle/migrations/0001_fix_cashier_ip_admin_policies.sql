@@ -1,0 +1,5 @@
+ALTER POLICY "Admins read cashier access settings" ON public.cashier_access_settings USING (EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = (select auth.uid()) AND role = 'admin'));
+ALTER POLICY "Admins read cashier allowed IPs" ON public.cashier_allowed_ips USING (EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = (select auth.uid()) AND role = 'admin'));
+ALTER POLICY "Admins add cashier allowed IPs" ON public.cashier_allowed_ips WITH CHECK (EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = (select auth.uid()) AND role = 'admin'));
+ALTER POLICY "Admins update cashier allowed IPs" ON public.cashier_allowed_ips USING (EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = (select auth.uid()) AND role = 'admin')) WITH CHECK (EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = (select auth.uid()) AND role = 'admin'));
+ALTER POLICY "Admins remove cashier allowed IPs" ON public.cashier_allowed_ips USING (EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = (select auth.uid()) AND role = 'admin'));

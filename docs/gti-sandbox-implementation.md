@@ -25,7 +25,7 @@
 ## Configuración pendiente del usuario
 
 1. Archivo oficial BCCR vigente. La página no entregó descarga desde aquí. Conteo real en Cloud: **0 códigos CABYS**; no se presentó un catálogo ficticio. Use Catálogo CABYS → importar archivo oficial y revise la vista previa.
-2. Cuenta y usuario GTI sandbox en Configuración GTI. Clave en Configuración del proyecto → Secretos: `GTI_SANDBOX_CLAVE`. No enviarla por chat. La clave todavía no está guardada.
+2. Cuenta y usuario GTI sandbox en Configuración GTI. Clave en Configuración del proyecto → Secretos: `GTI_SANDBOX_CLAVE`. No enviarla por chat. La clave ya quedó guardada mediante el formulario seguro `GTI_SANDBOX_CLAVE` el 24/12/2026; no se probó contra GTI.
 3. Supermercados, números de sucursal GTI, actividad económica, cajas y terminales; asignarlos a los usuarios.
 4. Completar CABYS, tarifa y unidad de los 12 productos históricos. Los precios actuales son netos antes de IVA y no se cambiaron. Libra no se convierte automáticamente.
 5. Mantener apagada la emisión durante desarrollo. No se contactó GTI ni se publicó la app.
@@ -47,3 +47,6 @@ Para repetir pruebas locales: `bun run test --maxWorkers=2` y `nix shell nixpkgs
 - Segundo intento de descarga oficial CABYS: las rutas directas del BCCR devuelven 404 y la página oficial indica «no hay datos disponibles». No se usaron copias de terceros. Conteo real: **0 códigos**.
 - La importación ahora reconoce el formato del libro oficial: hoja «Catálogo», encabezado en la segunda fila, código en «Categoría 9», descripción en «Descripción (categoría 9)», categorías 1–8 e «Impuesto» como texto («13%», «Exento») o celda de porcentaje de Excel. Sin verificar todavía con el archivo real.
 - 77 pruebas Vitest en verde.
+
+- Navegador: vista previa de un XLSX local simulado con dos hojas, encabezados del formato BCCR, porcentaje Excel y exclusión de vehículos. No se confirmó importación ni se guardaron códigos.
+- Clave `GTI_SANDBOX_CLAVE` guardada mediante formulario seguro; emisión sigue apagada y no se probó contra GTI.

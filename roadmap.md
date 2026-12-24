@@ -9,8 +9,9 @@
 - [x] Pruebas locales/mocks, revisión por rol y rutas; prueba PostgreSQL local (concurrencia, rollback, permisos, claim, UNKNOWN, notas de crédito).
 - [ ] Verificación de una emisión integrada con GTI: no se hará durante el desarrollo; espera autorización explícita del usuario.
 - [ ] XML respuesta Hacienda y códigos/formatos no validados: espera documentación o respuestas reales autorizadas.
+- [x] Importador compatible con hoja Catálogo y columnas Categoría 9 / Descripción (categoría 9); 77 pruebas y vista previa XLSX simulada verificadas, sin guardar códigos.
 - [ ] Prueba de importación del XLSX oficial: espera archivo oficial.
-- [ ] Clave de GTI: espera que el usuario la guarde como secreto `GTI_SANDBOX_CLAVE`.
+- [x] Clave de GTI guardada mediante formulario seguro como `GTI_SANDBOX_CLAVE`; emisión sigue apagada.
 - [ ] Catálogo CABYS oficial: espera el archivo oficial del BCCR si no se logra descargar.
 - [ ] Primera emisión real en sandbox: espera que el usuario encienda la emisión.
 

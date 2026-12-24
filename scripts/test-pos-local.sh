@@ -26,7 +26,7 @@ SQL
 # The local auth stub stays empty: remove auth FK references in the test copy only.
 # App-owned schema/functions/policies otherwise run byte-for-byte from the repository.
 for f in "$ROOT"/supabase/migrations/*.sql "$ROOT"/drizzle/migrations/*.sql; do
-  sed -E 's/REFERENCES auth\.users\(id\)( ON DELETE (CASCADE|SET NULL))?//Ig' "$f" > "$WORK/migration.sql"
+  sed -E 's/REFERENCES auth\.users\(id\)( ON DELETE (CASCADE|SET NULL|RESTRICT))?//Ig' "$f" > "$WORK/migration.sql"
   psql_local -q -f "$WORK/migration.sql" >/dev/null 2>"$WORK/migration.log" || { cat "$WORK/migration.log"; exit 1; }
 done
 psql_local -q -f "$ROOT/scripts/pos-local-fixtures.sql" >/dev/null

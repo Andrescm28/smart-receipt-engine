@@ -34,6 +34,8 @@ interface CartItem extends ProductRow {
 const Billing = () => {
   const { toast } = useToast();
   const { user } = useAuth();
+  const [productLoading,setProductLoading]=useState(true);
+  const [productError,setProductError]=useState('');
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -55,12 +57,15 @@ const Billing = () => {
   const [processing, setProcessing] = useState(false);
 
   const loadProducts = async () => {
+    setProductLoading(true);
     const { data, error } = await supabase.rpc('pos_products');
+    setProductLoading(false);
     if (error) {
+      setProductError(error.message);
       toast({ title: 'Error cargando productos', description: error.message, variant: 'destructive' });
       return;
     }
-    setProducts((data as any) ?? []);
+    setProductError('');setProducts((data as any) ?? []);
   };
 
   useEffect(() => { loadProducts(); }, []);
@@ -144,6 +149,8 @@ const Billing = () => {
           </CardContent>
         </Card>
 
+        {productLoading && <p>Cargando productos…</p>}
+        {productError && <div role="alert">No se pudieron cargar los productos. <Button onClick={loadProducts}>Reintentar productos</Button></div>}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filtered.map((p) => (
             <Card key={p.id} className="hover:shadow-md transition-shadow">

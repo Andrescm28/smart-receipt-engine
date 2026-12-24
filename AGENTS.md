@@ -1,6 +1,7 @@
 # Project architecture
 
-- Cashier IP restrictions require a verified server-controlled ingress and protection against direct data access; never treat a browser-supplied IP or unverified forwarded header as authorization, because either can be forged.- Sales are created only through the `pos_create_sale` database function (atomic, idempotent by `client_request_id`, totals computed server-side); the browser never writes invoices, items or payments directly, because client totals cannot be trusted.
+- Cashier IP restrictions require a verified server-controlled ingress and protection against direct data access; never treat a browser-supplied IP or unverified forwarded header as authorization, because either can be forged.
+- Sales are created only through the `pos_create_sale` database function (atomic, idempotent by `client_request_id`, totals computed server-side); the browser never writes invoices, items or payments directly, because client totals cannot be trusted.
 - Role checks in policies and functions use `public.auth_has_role(role)`; `has_role(uuid, role)` is not executable by signed-in users.
 - All GTI calls go through edge functions using `supabase/functions/_shared/gti/`; the base URL is a fixed sandbox allowlist and the password comes only from a backend secret, because credentials must never reach the browser or logs.
 - Fiscal documents change state only through the claim/guard path (`fiscal_claim`, `comprobantes_guard`); an indeterminate GTI result becomes UNKNOWN and is never resent automatically, because GTI duplicates a repeated NumeroFactura.

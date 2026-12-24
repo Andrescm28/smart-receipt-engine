@@ -370,6 +370,7 @@ export type Database = {
           moneda: string
           needs_admin_review: boolean
           numero_factura_interno: string
+          original_emission_at: string | null
           payload_solicitud: Json | null
           pdf_url: string | null
           proximo_intento_at: string | null
@@ -436,6 +437,7 @@ export type Database = {
           moneda?: string
           needs_admin_review?: boolean
           numero_factura_interno: string
+          original_emission_at?: string | null
           payload_solicitud?: Json | null
           pdf_url?: string | null
           proximo_intento_at?: string | null
@@ -501,6 +503,7 @@ export type Database = {
           moneda?: string
           needs_admin_review?: boolean
           numero_factura_interno?: string
+          original_emission_at?: string | null
           payload_solicitud?: Json | null
           pdf_url?: string | null
           proximo_intento_at?: string | null
@@ -1349,6 +1352,7 @@ export type Database = {
           moneda: string
           needs_admin_review: boolean
           numero_factura_interno: string
+          original_emission_at: string | null
           payload_solicitud: Json | null
           pdf_url: string | null
           proximo_intento_at: string | null
@@ -1432,6 +1436,7 @@ export type Database = {
           moneda: string
           needs_admin_review: boolean
           numero_factura_interno: string
+          original_emission_at: string | null
           payload_solicitud: Json | null
           pdf_url: string | null
           proximo_intento_at: string | null

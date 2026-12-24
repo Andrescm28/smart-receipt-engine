@@ -64,6 +64,13 @@
       "when": 1798085321781,
       "tag": "0008_fix_pos_context_missing_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798085530063,
+      "tag": "0009_credit_note_verified_original_date",
+      "breakpoints": true
     }
   ]
 }

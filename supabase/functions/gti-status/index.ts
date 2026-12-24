@@ -3,7 +3,7 @@ import { decodeBase64, encodeBase64 } from "jsr:@std/encoding@1/base64";
 import { z } from "npm:zod@3";
 import { authenticate, denoFetch, gtiGate, json, TIPO_DOC_GTI, writeLog } from "../_shared/gti/server.ts";
 import { gtiConsultaDocumento, gtiConsultaXmlEnviado, gtiEstadoHacienda, gtiPdfEmision } from "../_shared/gti/client.ts";
-import { extractXml, interpretConsultaDocumento, interpretEstadoHacienda, parseJsonPreservingDigits } from "../_shared/gti/response.ts";
+import { extractXml, extractFiscalEmissionDate, interpretConsultaDocumento, interpretEstadoHacienda, parseJsonPreservingDigits } from "../_shared/gti/response.ts";
 import { redactDeep } from "../_shared/gti/sanitize.ts";
 
 const Body = z.object({ comprobante_id: z.string().uuid(), action: z.enum(["documento", "hacienda", "xml", "pdf"]) });
@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
     if (action === "xml") {
       const r = await gtiConsultaXmlEnviado(denoFetch, gate.creds, comp.consecutivo_gti);
       const xml = r.httpStatus === 200 ? extractXml(r.bodyText, b64) : null;
-      if (xml) await db.from("comprobantes_electronicos").update({ xml_firmado: xml }).eq("id", id);
+      if (xml) await db.from("comprobantes_electronicos").update({ xml_firmado: xml, original_emission_at: extractFiscalEmissionDate(xml) }).eq("id", id);
       await writeLog(db, {
         comprobante_id: id, accion: "QUERY_XML", estado_resultado: xml ? "FOUND" : r.httpStatus === null ? "NO_RESPONSE" : "NOT_AVAILABLE", actor_id: caller.userId,
         http_status: r.httpStatus, response_payload: xml ? { xml_bytes: xml.length } : safeJson(r.bodyText), started_at: started, finished_at: new Date().toISOString(),

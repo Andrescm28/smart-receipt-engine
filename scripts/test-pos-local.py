@@ -50,3 +50,28 @@ for _ in range(5): sql(f"select fiscal_query_claim('{comp}','{ADMIN}')")
 sql(f"select fiscal_query_claim('{comp}','{ADMIN}')",ok=False)
 sql(f"update comprobantes_logs set mensaje='modified' where comprobante_id='{comp}'",ok=False)
 print('SQL 5: consultation reservation stops at five and attempt history cannot be changed')
+
+# Complete setup only in this local database, then create the fiscal record with the sale.
+sql("insert into emisor_config(cedula_numero,razon_social,correo_electronico,actividad_economica,gti_num_cuenta,gti_usuario) values('0','Local fixture','local@example.invalid','4711.1','4423','fixture-user')")
+sql("insert into cabys_codes(code,description,description_search,tax_rate,source) values('2316100000100','Local fixture','',13,'admin_upload')")
+sql(f"update products set cabys_code='2316100000100',tax_code=1,tax_rate_code=8,gti_unit_code=1 where id='{PRODUCT}'",ADMIN)
+x=sale('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
+assert x['comprobante_id'] and x['total']==161.03
+assert sql(f"select status from comprobantes_electronicos where id='{x['comprobante_id']}'")=='PENDING'
+assert sql(f"select count(*) from comprobantes_logs where comprobante_id='{x['comprobante_id']}'")=='1'
+print('SQL 6: classified sale creates one linked TEST fiscal record and creation history')
+# A returned FE with signed original date may be credited only once, even on repeated clicks.
+sql(f"update invoices set document_type='FE' where id='{x['invoice_id']}'")
+# Immutable doc identity: create a separate local FE fixture rather than modifying TE identity.
+fe='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+sql(f"insert into comprobantes_electronicos(id,tipo_comprobante,doc_type,numero_factura_interno,invoice_id,total,gti_num_cuenta,gti_sucursal,gti_terminal,codigo_actividad) values('{fe}','factura','FE','LOCAL-FE-FIXTURE','{rows[0]['invoice_id']}',161.03,'4423',3,1,'4711.1')")
+sql(f"select count(*) from fiscal_claim('{fe}','{ADMIN}')")
+sql(f"update comprobantes_electronicos set status='ISSUED',consecutivo_gti='00300001010000003249' where id='{fe}'")
+sql(f"select pos_create_credit_note('{fe}','Fixture annulment')",ADMIN,ok=False)
+sql(f"update comprobantes_electronicos set original_emission_at='2026-12-24T09:30:00-06:00' where id='{fe}'")
+y=json.loads(sql(f"select pos_create_credit_note('{fe}','Fixture annulment')",ADMIN))
+z=json.loads(sql(f"select pos_create_credit_note('{fe}','Fixture annulment')",ADMIN))
+assert y['comprobante_id']==z['comprobante_id'] and z['duplicate']
+assert sql(f"select stock from products where id='{PRODUCT}'")=='19.000'
+assert sql(f"select referencia->>'FechaRef' from comprobantes_electronicos where id='{y['comprobante_id']}'")=='2026-12-24T09:30:00'
+print('SQL 7: credit note requires original XML date and returns inventory only once')

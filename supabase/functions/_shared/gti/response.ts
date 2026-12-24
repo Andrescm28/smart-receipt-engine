@@ -145,3 +145,12 @@ export function extractXml(bodyText: string | null, decodeBase64: (s: string) =>
   }
   return null;
 }
+
+/** Original fiscal date from the signed XML, never a guessed local send time. */
+export function extractFiscalEmissionDate(xml: string): string | null {
+  const match = /<(?:[A-Za-z_][\w.-]*:)?FechaEmision(?:\s[^>]*)?>\s*([^<]+)\s*<\/(?:[A-Za-z_][\w.-]*:)?FechaEmision>/.exec(xml);
+  const value = match?.[1].trim();
+  if (!value || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { buildGtiDocument, toScaled, type FiscalDocumentInput } from '../../supabase/functions/_shared/gti/payload';
-import { interpretCargarDocumento, interpretEstadoHacienda, interpretConsultaDocumento, parseJsonPreservingDigits } from '../../supabase/functions/_shared/gti/response';
+import { extractFiscalEmissionDate, interpretCargarDocumento, interpretEstadoHacienda, interpretConsultaDocumento, parseJsonPreservingDigits } from '../../supabase/functions/_shared/gti/response';
 import { runEmission, type EmitDeps } from '../../supabase/functions/_shared/gti/emit-core';
 import { gtiCargarDocumento, gtiConsultaDocumento, GTI_SANDBOX_BASE } from '../../supabase/functions/_shared/gti/client';
 import { redactDeep } from '../../supabase/functions/_shared/gti/sanitize';
@@ -77,3 +77,5 @@ describe('sandbox client contract',()=>{
  it('uses the tested GET headers for ConsultaDocumento',async()=>{const fn=vi.fn(async()=>({status:200,text:async()=>'[]'}));await gtiConsultaDocumento(fn,{numCuenta:'4423',usuario:'fixture-user',clave:''},4,'FIXTURE-INTERNO');const [url,init]=fn.mock.calls[0] as unknown as [string,any];expect(url).toBe(GTI_SANDBOX_BASE+'/ConsultaDocumento');expect(init.headers.pTipoDoc).toBe('4');expect(init.headers.pNumFactura).toBe('FIXTURE-INTERNO');});
  it('redacts secret field names but never ClaveNumerica',()=>{expect(redactDeep({pClave:'',Token:'',ClaveNumerica:'1'.repeat(50)})).toEqual({pClave:'***',Token:'***',ClaveNumerica:'1'.repeat(50)});});
 });
+
+it('takes the true original emission date from signed XML, with timezone',()=>{expect(extractFiscalEmissionDate('<FacturaElectronica><FechaEmision>2026-12-24T09:30:00-06:00</FechaEmision></FacturaElectronica>')).toBe('2026-12-24T15:30:00.000Z');expect(extractFiscalEmissionDate('<FacturaElectronica/>')).toBeNull();});

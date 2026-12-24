@@ -3,10 +3,13 @@
 - [x] Reparar reglas de acceso por rol y separar datos del cajero.
 - [x] Estructura: cajas, sucursales GTI, comprobantes, historial de intentos, CABYS.
 - [x] Venta atómica e idempotente en el servidor.
-- [ ] Funciones de servidor GTI (emitir, consultar, conciliar) con emisión apagada.
-- [ ] Checkout, productos (CABYS), supermercados/cajas, usuarios, configuración GTI.
-- [ ] Módulo «Facturación electrónica» y catálogo CABYS (importación).
-- [ ] Pruebas locales/mocks, revisión por rol y de rutas.
+- [x] Funciones de servidor GTI (emitir, consultar, conciliar) con emisión apagada. No se contactó GTI.
+- [x] Checkout, productos (CABYS), supermercados/cajas, usuarios, configuración GTI.
+- [x] Módulo «Facturación electrónica» e importación CABYS con vista previa. Conteo real del catálogo: 0.
+- [x] Pruebas locales/mocks, revisión por rol y rutas; prueba PostgreSQL local (concurrencia, rollback, permisos, claim, UNKNOWN, notas de crédito).
+- [ ] Verificación de una emisión integrada con GTI: no se hará durante el desarrollo; espera autorización explícita del usuario.
+- [ ] XML respuesta Hacienda y códigos/formatos no validados: espera documentación o respuestas reales autorizadas.
+- [ ] Prueba de importación del XLSX oficial: espera archivo oficial.
 - [ ] Clave de GTI: espera que el usuario la guarde como secreto `GTI_SANDBOX_CLAVE`.
 - [ ] Catálogo CABYS oficial: espera el archivo oficial del BCCR si no se logra descargar.
 - [ ] Primera emisión real en sandbox: espera que el usuario encienda la emisión.

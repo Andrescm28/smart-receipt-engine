@@ -14,6 +14,166 @@ export type Database = {
   }
   public: {
     Tables: {
+      cabys_codes: {
+        Row: {
+          active: boolean
+          added_manually: boolean
+          categories: NonNullable<Json>
+          category_1: string | null
+          category_2: string | null
+          code: string
+          created_at: string
+          description: string
+          description_search: string
+          filter_rule: string | null
+          source: string
+          tax_rate: number | null
+          updated_at: string
+          version_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          added_manually?: boolean
+          categories?: NonNullable<Json>
+          category_1?: string | null
+          category_2?: string | null
+          code: string
+          created_at?: string
+          description: string
+          description_search: string
+          filter_rule?: string | null
+          source: string
+          tax_rate?: number | null
+          updated_at?: string
+          version_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          added_manually?: boolean
+          categories?: NonNullable<Json>
+          category_1?: string | null
+          category_2?: string | null
+          code?: string
+          created_at?: string
+          description?: string
+          description_search?: string
+          filter_rule?: string | null
+          source?: string
+          tax_rate?: number | null
+          updated_at?: string
+          version_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cabys_codes_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "cabys_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cabys_import_runs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          errors: NonNullable<Json>
+          file_name: string | null
+          finished_at: string | null
+          id: string
+          inserted_rows: number
+          matched_rows: number
+          rejected_rows: number
+          rules: NonNullable<Json>
+          source: string
+          status: string
+          total_rows: number
+          unchanged_rows: number
+          updated_rows: number
+          version_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          errors?: NonNullable<Json>
+          file_name?: string | null
+          finished_at?: string | null
+          id?: string
+          inserted_rows?: number
+          matched_rows?: number
+          rejected_rows?: number
+          rules?: NonNullable<Json>
+          source: string
+          status?: string
+          total_rows?: number
+          unchanged_rows?: number
+          updated_rows?: number
+          version_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          errors?: NonNullable<Json>
+          file_name?: string | null
+          finished_at?: string | null
+          id?: string
+          inserted_rows?: number
+          matched_rows?: number
+          rejected_rows?: number
+          rules?: NonNullable<Json>
+          source?: string
+          status?: string
+          total_rows?: number
+          unchanged_rows?: number
+          updated_rows?: number
+          version_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cabys_import_runs_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "cabys_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cabys_versions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          label: string
+          notes: string | null
+          source: string
+          source_url: string | null
+          valid_from: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          label: string
+          notes?: string | null
+          source: string
+          source_url?: string | null
+          valid_from?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          label?: string
+          notes?: string | null
+          source?: string
+          source_url?: string | null
+          valid_from?: string | null
+        }
+        Relationships: []
+      }
       cash_cuts: {
         Row: {
           cashier_id: string
@@ -62,6 +222,45 @@ export type Database = {
           system_total?: number
         }
         Relationships: []
+      }
+      cash_registers: {
+        Row: {
+          active: boolean
+          created_at: string
+          gti_terminal: number
+          id: string
+          name: string
+          supermarket_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          gti_terminal: number
+          id?: string
+          name: string
+          supermarket_id: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          gti_terminal?: number
+          id?: string
+          name?: string
+          supermarket_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_registers_supermarket_id_fkey"
+            columns: ["supermarket_id"]
+            isOneToOne: false
+            referencedRelation: "supermarkets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cashier_access_settings: {
         Row: {
@@ -128,19 +327,48 @@ export type Database = {
       }
       comprobantes_electronicos: {
         Row: {
+          ambiente: string
+          cash_register_id: string | null
+          cashier_id: string | null
           clave_numerica: string | null
+          codigo_actividad: string | null
+          comprobante_original_id: string | null
           consecutivo: string
+          consecutivo_gti: string | null
           created_at: string
           created_by: string | null
           descuento_total: number
+          doc_type: string | null
           estado: string
           fecha_emision: string
+          gti_codigo: string | null
+          gti_detalle: string | null
+          gti_error: string | null
+          gti_estado: string | null
+          gti_fecha: string | null
+          gti_id_documento: string | null
+          gti_num_carga: string | null
+          gti_num_cuenta: string | null
+          gti_num_doc: string | null
+          gti_num_interno: string | null
           gti_respuesta: Json | null
+          gti_sucursal: number | null
+          gti_terminal: number | null
+          hacienda_consultado_at: string | null
+          hacienda_estado: string | null
           hacienda_mensaje: string | null
+          hacienda_respuesta: Json | null
           id: string
+          idempotency_key: string
           impuesto_total: number
           intentos: number
+          invoice_id: string | null
+          issued_at: string | null
+          lock_token: string | null
+          locked_at: string | null
+          locked_by: string | null
           moneda: string
+          needs_admin_review: boolean
           numero_factura_interno: string
           payload_solicitud: Json | null
           pdf_url: string | null
@@ -149,29 +377,64 @@ export type Database = {
           receptor_identificacion: string | null
           receptor_nombre: string | null
           receptor_tipo_id: string | null
+          referencia: Json | null
+          request_fiscal: Json | null
+          request_fiscal_at: string | null
+          status: string
           subtotal: number
+          supermarket_id: string | null
           tipo_cambio: number | null
           tipo_comprobante: string
           total: number
           ultimo_intento_at: string | null
           updated_at: string
           xml_firmado: string | null
+          xml_respuesta: string | null
         }
         ComputedFields: never
         Insert: {
+          ambiente?: string
+          cash_register_id?: string | null
+          cashier_id?: string | null
           clave_numerica?: string | null
-          consecutivo: string
+          codigo_actividad?: string | null
+          comprobante_original_id?: string | null
+          consecutivo?: string
+          consecutivo_gti?: string | null
           created_at?: string
           created_by?: string | null
           descuento_total?: number
+          doc_type?: string | null
           estado?: string
           fecha_emision?: string
+          gti_codigo?: string | null
+          gti_detalle?: string | null
+          gti_error?: string | null
+          gti_estado?: string | null
+          gti_fecha?: string | null
+          gti_id_documento?: string | null
+          gti_num_carga?: string | null
+          gti_num_cuenta?: string | null
+          gti_num_doc?: string | null
+          gti_num_interno?: string | null
           gti_respuesta?: Json | null
+          gti_sucursal?: number | null
+          gti_terminal?: number | null
+          hacienda_consultado_at?: string | null
+          hacienda_estado?: string | null
           hacienda_mensaje?: string | null
+          hacienda_respuesta?: Json | null
           id?: string
+          idempotency_key?: string
           impuesto_total?: number
           intentos?: number
+          invoice_id?: string | null
+          issued_at?: string | null
+          lock_token?: string | null
+          locked_at?: string | null
+          locked_by?: string | null
           moneda?: string
+          needs_admin_review?: boolean
           numero_factura_interno: string
           payload_solicitud?: Json | null
           pdf_url?: string | null
@@ -180,28 +443,63 @@ export type Database = {
           receptor_identificacion?: string | null
           receptor_nombre?: string | null
           receptor_tipo_id?: string | null
+          referencia?: Json | null
+          request_fiscal?: Json | null
+          request_fiscal_at?: string | null
+          status?: string
           subtotal?: number
+          supermarket_id?: string | null
           tipo_cambio?: number | null
           tipo_comprobante: string
           total?: number
           ultimo_intento_at?: string | null
           updated_at?: string
           xml_firmado?: string | null
+          xml_respuesta?: string | null
         }
         Update: {
+          ambiente?: string
+          cash_register_id?: string | null
+          cashier_id?: string | null
           clave_numerica?: string | null
+          codigo_actividad?: string | null
+          comprobante_original_id?: string | null
           consecutivo?: string
+          consecutivo_gti?: string | null
           created_at?: string
           created_by?: string | null
           descuento_total?: number
+          doc_type?: string | null
           estado?: string
           fecha_emision?: string
+          gti_codigo?: string | null
+          gti_detalle?: string | null
+          gti_error?: string | null
+          gti_estado?: string | null
+          gti_fecha?: string | null
+          gti_id_documento?: string | null
+          gti_num_carga?: string | null
+          gti_num_cuenta?: string | null
+          gti_num_doc?: string | null
+          gti_num_interno?: string | null
           gti_respuesta?: Json | null
+          gti_sucursal?: number | null
+          gti_terminal?: number | null
+          hacienda_consultado_at?: string | null
+          hacienda_estado?: string | null
           hacienda_mensaje?: string | null
+          hacienda_respuesta?: Json | null
           id?: string
+          idempotency_key?: string
           impuesto_total?: number
           intentos?: number
+          invoice_id?: string | null
+          issued_at?: string | null
+          lock_token?: string | null
+          locked_at?: string | null
+          locked_by?: string | null
           moneda?: string
+          needs_admin_review?: boolean
           numero_factura_interno?: string
           payload_solicitud?: Json | null
           pdf_url?: string | null
@@ -210,50 +508,115 @@ export type Database = {
           receptor_identificacion?: string | null
           receptor_nombre?: string | null
           receptor_tipo_id?: string | null
+          referencia?: Json | null
+          request_fiscal?: Json | null
+          request_fiscal_at?: string | null
+          status?: string
           subtotal?: number
+          supermarket_id?: string | null
           tipo_cambio?: number | null
           tipo_comprobante?: string
           total?: number
           ultimo_intento_at?: string | null
           updated_at?: string
           xml_firmado?: string | null
+          xml_respuesta?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "comprobantes_electronicos_cash_register_id_fkey"
+            columns: ["cash_register_id"]
+            isOneToOne: false
+            referencedRelation: "cash_registers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_electronicos_comprobante_original_id_fkey"
+            columns: ["comprobante_original_id"]
+            isOneToOne: false
+            referencedRelation: "comprobantes_electronicos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_electronicos_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_electronicos_supermarket_id_fkey"
+            columns: ["supermarket_id"]
+            isOneToOne: false
+            referencedRelation: "supermarkets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       comprobantes_logs: {
         Row: {
           accion: string
+          actor_id: string | null
           comprobante_id: string | null
           created_at: string
           estado_resultado: string | null
+          finished_at: string | null
+          gti_error: string | null
+          gti_estado: string | null
+          gti_fecha: string | null
+          gti_num_carga: string | null
           http_status: number | null
           id: string
           mensaje: string | null
           request_payload: Json | null
           response_payload: Json | null
+          respuestas: Json | null
+          started_at: string | null
+          status_after: string | null
+          status_before: string | null
         }
         ComputedFields: never
         Insert: {
           accion: string
+          actor_id?: string | null
           comprobante_id?: string | null
           created_at?: string
           estado_resultado?: string | null
+          finished_at?: string | null
+          gti_error?: string | null
+          gti_estado?: string | null
+          gti_fecha?: string | null
+          gti_num_carga?: string | null
           http_status?: number | null
           id?: string
           mensaje?: string | null
           request_payload?: Json | null
           response_payload?: Json | null
+          respuestas?: Json | null
+          started_at?: string | null
+          status_after?: string | null
+          status_before?: string | null
         }
         Update: {
           accion?: string
+          actor_id?: string | null
           comprobante_id?: string | null
           created_at?: string
           estado_resultado?: string | null
+          finished_at?: string | null
+          gti_error?: string | null
+          gti_estado?: string | null
+          gti_fecha?: string | null
+          gti_num_carga?: string | null
           http_status?: number | null
           id?: string
           mensaje?: string | null
           request_payload?: Json | null
           response_payload?: Json | null
+          respuestas?: Json | null
+          started_at?: string | null
+          status_after?: string | null
+          status_before?: string | null
         }
         Relationships: [
           {
@@ -281,7 +644,9 @@ export type Database = {
           correo_electronico: string
           created_at: string
           distrito: string
+          emision_habilitada: boolean
           gti_api_url: string | null
+          gti_num_cuenta: string | null
           gti_usuario: string | null
           id: string
           nombre_comercial: string | null
@@ -300,7 +665,7 @@ export type Database = {
           activo?: boolean
           ambiente?: string
           barrio?: string | null
-          canton: string
+          canton?: string
           cedula_numero: string
           cedula_tipo?: string
           certificado_cargado?: boolean
@@ -309,13 +674,15 @@ export type Database = {
           consecutivo_tiquete?: number
           correo_electronico: string
           created_at?: string
-          distrito: string
+          distrito?: string
+          emision_habilitada?: boolean
           gti_api_url?: string | null
+          gti_num_cuenta?: string | null
           gti_usuario?: string | null
           id?: string
           nombre_comercial?: string | null
           otras_senas?: string | null
-          provincia: string
+          provincia?: string
           razon_social: string
           sucursal?: string
           telefono?: string | null
@@ -338,7 +705,9 @@ export type Database = {
           correo_electronico?: string
           created_at?: string
           distrito?: string
+          emision_habilitada?: boolean
           gti_api_url?: string | null
+          gti_num_cuenta?: string | null
           gti_usuario?: string | null
           id?: string
           nombre_comercial?: string | null
@@ -460,48 +829,78 @@ export type Database = {
       }
       invoice_items: {
         Row: {
+          cabys_code: string | null
           created_at: string
           discount: number
+          discount_amount: number
+          discount_code: string | null
+          discount_detail: string | null
+          gross_amount: number | null
+          gti_unit_code: number | null
           id: string
           invoice_id: string
+          is_service: boolean
+          line_number: number | null
           line_total: number
           product_code: string | null
           product_id: string | null
           product_name: string
           quantity: number
           tax_amount: number
+          tax_code: number | null
           tax_rate: number
+          tax_rate_code: number | null
           unit: string | null
           unit_price: number
         }
         ComputedFields: never
         Insert: {
+          cabys_code?: string | null
           created_at?: string
           discount?: number
+          discount_amount?: number
+          discount_code?: string | null
+          discount_detail?: string | null
+          gross_amount?: number | null
+          gti_unit_code?: number | null
           id?: string
           invoice_id: string
+          is_service?: boolean
+          line_number?: number | null
           line_total: number
           product_code?: string | null
           product_id?: string | null
           product_name: string
           quantity: number
           tax_amount?: number
+          tax_code?: number | null
           tax_rate?: number
+          tax_rate_code?: number | null
           unit?: string | null
           unit_price: number
         }
         Update: {
+          cabys_code?: string | null
           created_at?: string
           discount?: number
+          discount_amount?: number
+          discount_code?: string | null
+          discount_detail?: string | null
+          gross_amount?: number | null
+          gti_unit_code?: number | null
           id?: string
           invoice_id?: string
+          is_service?: boolean
+          line_number?: number | null
           line_total?: number
           product_code?: string | null
           product_id?: string | null
           product_name?: string
           quantity?: number
           tax_amount?: number
+          tax_code?: number | null
           tax_rate?: number
+          tax_rate_code?: number | null
           unit?: string | null
           unit_price?: number
         }
@@ -524,64 +923,95 @@ export type Database = {
       }
       invoices: {
         Row: {
+          cash_register_id: string | null
           cashier_id: string
+          client_request_id: string | null
           created_at: string
           customer_email: string | null
           customer_id_number: string | null
           customer_name: string | null
           discount_total: number
+          document_type: string
           id: string
           invoice_number: string
           notes: string | null
           payment_method: string
+          receptor_tipo_ident: number | null
           status: string
           subtotal: number
+          supermarket_id: string | null
           tax_total: number
           total: number
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          cash_register_id?: string | null
           cashier_id: string
+          client_request_id?: string | null
           created_at?: string
           customer_email?: string | null
           customer_id_number?: string | null
           customer_name?: string | null
           discount_total?: number
+          document_type?: string
           id?: string
           invoice_number?: string
           notes?: string | null
           payment_method?: string
+          receptor_tipo_ident?: number | null
           status?: string
           subtotal?: number
+          supermarket_id?: string | null
           tax_total?: number
           total?: number
           updated_at?: string
         }
         Update: {
+          cash_register_id?: string | null
           cashier_id?: string
+          client_request_id?: string | null
           created_at?: string
           customer_email?: string | null
           customer_id_number?: string | null
           customer_name?: string | null
           discount_total?: number
+          document_type?: string
           id?: string
           invoice_number?: string
           notes?: string | null
           payment_method?: string
+          receptor_tipo_ident?: number | null
           status?: string
           subtotal?: number
+          supermarket_id?: string | null
           tax_total?: number
           total?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "invoices_cash_register_id_fkey"
+            columns: ["cash_register_id"]
+            isOneToOne: false
+            referencedRelation: "cash_registers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_supermarket_id_fkey"
+            columns: ["supermarket_id"]
+            isOneToOne: false
+            referencedRelation: "supermarkets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       payment_details: {
         Row: {
           amount: number
           change: number | null
           created_at: string
+          gti_code: string | null
           id: string
           invoice_id: string
           method: string
@@ -593,6 +1023,7 @@ export type Database = {
           amount: number
           change?: number | null
           created_at?: string
+          gti_code?: string | null
           id?: string
           invoice_id: string
           method: string
@@ -603,6 +1034,7 @@ export type Database = {
           amount?: number
           change?: number | null
           created_at?: string
+          gti_code?: string | null
           id?: string
           invoice_id?: string
           method?: string
@@ -622,6 +1054,7 @@ export type Database = {
       products: {
         Row: {
           active: boolean
+          cabys_code: string | null
           category: string | null
           category_id: string | null
           code: string
@@ -629,18 +1062,25 @@ export type Database = {
           cost_price: number
           created_at: string
           description: string | null
+          fiscal_confirmed_at: string | null
+          fiscal_confirmed_by: string | null
+          gti_unit_code: number | null
           id: string
+          is_service: boolean
           min_stock: number
           name: string
           price: number
           stock: number
+          tax_code: number | null
           tax_rate: number
+          tax_rate_code: number | null
           unit: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           active?: boolean
+          cabys_code?: string | null
           category?: string | null
           category_id?: string | null
           code: string
@@ -648,17 +1088,24 @@ export type Database = {
           cost_price?: number
           created_at?: string
           description?: string | null
+          fiscal_confirmed_at?: string | null
+          fiscal_confirmed_by?: string | null
+          gti_unit_code?: number | null
           id?: string
+          is_service?: boolean
           min_stock?: number
           name: string
           price: number
           stock?: number
+          tax_code?: number | null
           tax_rate?: number
+          tax_rate_code?: number | null
           unit?: string
           updated_at?: string
         }
         Update: {
           active?: boolean
+          cabys_code?: string | null
           category?: string | null
           category_id?: string | null
           code?: string
@@ -666,16 +1113,29 @@ export type Database = {
           cost_price?: number
           created_at?: string
           description?: string | null
+          fiscal_confirmed_at?: string | null
+          fiscal_confirmed_by?: string | null
+          gti_unit_code?: number | null
           id?: string
+          is_service?: boolean
           min_stock?: number
           name?: string
           price?: number
           stock?: number
+          tax_code?: number | null
           tax_rate?: number
+          tax_rate_code?: number | null
           unit?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "products_cabys_code_fkey"
+            columns: ["cabys_code"]
+            isOneToOne: false
+            referencedRelation: "cabys_codes"
+            referencedColumns: ["code"]
+          },
           {
             foreignKeyName: "products_category_id_fkey"
             columns: ["category_id"]
@@ -687,6 +1147,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          cash_register_id: string | null
           created_at: string
           email: string | null
           full_name: string | null
@@ -696,6 +1157,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cash_register_id?: string | null
           created_at?: string
           email?: string | null
           full_name?: string | null
@@ -704,6 +1166,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          cash_register_id?: string | null
           created_at?: string
           email?: string | null
           full_name?: string | null
@@ -712,6 +1175,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "profiles_cash_register_id_fkey"
+            columns: ["cash_register_id"]
+            isOneToOne: false
+            referencedRelation: "cash_registers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "profiles_supermarket_id_fkey"
             columns: ["supermarket_id"]
@@ -725,7 +1195,9 @@ export type Database = {
         Row: {
           active: boolean
           address: string | null
+          codigo_actividad: string | null
           created_at: string
+          gti_sucursal: number | null
           id: string
           name: string
           phone: string | null
@@ -735,7 +1207,9 @@ export type Database = {
         Insert: {
           active?: boolean
           address?: string | null
+          codigo_actividad?: string | null
           created_at?: string
+          gti_sucursal?: number | null
           id?: string
           name: string
           phone?: string | null
@@ -744,7 +1218,9 @@ export type Database = {
         Update: {
           active?: boolean
           address?: string | null
+          codigo_actividad?: string | null
           created_at?: string
+          gti_sucursal?: number | null
           id?: string
           name?: string
           phone?: string | null
@@ -779,12 +1255,255 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_set_user_role: {
+        Args: {
+          p_grant: boolean
+          p_role: Database["public"]["Enums"]["app_role"]
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      auth_has_role: {
+        Args: { _role: Database["public"]["Enums"]["app_role"] }
+        Returns: boolean
+      }
+      cabys_import_batch: {
+        Args: { p_rows: Json; p_run_id: string }
+        Returns: Json
+      }
+      cabys_import_finish: {
+        Args: {
+          p_errors: Json
+          p_failed?: boolean
+          p_matched_rows: number
+          p_run_id: string
+          p_total_rows: number
+        }
+        Returns: undefined
+      }
+      cabys_import_start: {
+        Args: {
+          p_file_name: string
+          p_label: string
+          p_rules: Json
+          p_source_url: string
+          p_valid_from: string
+        }
+        Returns: string
+      }
+      cabys_normalize: { Args: { _t: string }; Returns: string }
+      cabys_search: {
+        Args: { p_limit?: number; p_query: string }
+        Returns: {
+          category_1: string
+          category_2: string
+          code: string
+          description: string
+          tax_rate: number
+        }[]
+      }
+      fiscal_claim: {
+        Args: { p_actor: string; p_comprobante_id: string }
+        Returns: {
+          ambiente: string
+          cash_register_id: string | null
+          cashier_id: string | null
+          clave_numerica: string | null
+          codigo_actividad: string | null
+          comprobante_original_id: string | null
+          consecutivo: string
+          consecutivo_gti: string | null
+          created_at: string
+          created_by: string | null
+          descuento_total: number
+          doc_type: string | null
+          estado: string
+          fecha_emision: string
+          gti_codigo: string | null
+          gti_detalle: string | null
+          gti_error: string | null
+          gti_estado: string | null
+          gti_fecha: string | null
+          gti_id_documento: string | null
+          gti_num_carga: string | null
+          gti_num_cuenta: string | null
+          gti_num_doc: string | null
+          gti_num_interno: string | null
+          gti_respuesta: Json | null
+          gti_sucursal: number | null
+          gti_terminal: number | null
+          hacienda_consultado_at: string | null
+          hacienda_estado: string | null
+          hacienda_mensaje: string | null
+          hacienda_respuesta: Json | null
+          id: string
+          idempotency_key: string
+          impuesto_total: number
+          intentos: number
+          invoice_id: string | null
+          issued_at: string | null
+          lock_token: string | null
+          locked_at: string | null
+          locked_by: string | null
+          moneda: string
+          needs_admin_review: boolean
+          numero_factura_interno: string
+          payload_solicitud: Json | null
+          pdf_url: string | null
+          proximo_intento_at: string | null
+          receptor_correo: string | null
+          receptor_identificacion: string | null
+          receptor_nombre: string | null
+          receptor_tipo_id: string | null
+          referencia: Json | null
+          request_fiscal: Json | null
+          request_fiscal_at: string | null
+          status: string
+          subtotal: number
+          supermarket_id: string | null
+          tipo_cambio: number | null
+          tipo_comprobante: string
+          total: number
+          ultimo_intento_at: string | null
+          updated_at: string
+          xml_firmado: string | null
+          xml_respuesta: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "comprobantes_electronicos"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      fiscal_requeue: {
+        Args: {
+          p_actor: string
+          p_comprobante_id: string
+          p_reason: string
+          p_rebuild: boolean
+        }
+        Returns: {
+          ambiente: string
+          cash_register_id: string | null
+          cashier_id: string | null
+          clave_numerica: string | null
+          codigo_actividad: string | null
+          comprobante_original_id: string | null
+          consecutivo: string
+          consecutivo_gti: string | null
+          created_at: string
+          created_by: string | null
+          descuento_total: number
+          doc_type: string | null
+          estado: string
+          fecha_emision: string
+          gti_codigo: string | null
+          gti_detalle: string | null
+          gti_error: string | null
+          gti_estado: string | null
+          gti_fecha: string | null
+          gti_id_documento: string | null
+          gti_num_carga: string | null
+          gti_num_cuenta: string | null
+          gti_num_doc: string | null
+          gti_num_interno: string | null
+          gti_respuesta: Json | null
+          gti_sucursal: number | null
+          gti_terminal: number | null
+          hacienda_consultado_at: string | null
+          hacienda_estado: string | null
+          hacienda_mensaje: string | null
+          hacienda_respuesta: Json | null
+          id: string
+          idempotency_key: string
+          impuesto_total: number
+          intentos: number
+          invoice_id: string | null
+          issued_at: string | null
+          lock_token: string | null
+          locked_at: string | null
+          locked_by: string | null
+          moneda: string
+          needs_admin_review: boolean
+          numero_factura_interno: string
+          payload_solicitud: Json | null
+          pdf_url: string | null
+          proximo_intento_at: string | null
+          receptor_correo: string | null
+          receptor_identificacion: string | null
+          receptor_nombre: string | null
+          receptor_tipo_id: string | null
+          referencia: Json | null
+          request_fiscal: Json | null
+          request_fiscal_at: string | null
+          status: string
+          subtotal: number
+          supermarket_id: string | null
+          tipo_cambio: number | null
+          tipo_comprobante: string
+          total: number
+          ultimo_intento_at: string | null
+          updated_at: string
+          xml_firmado: string | null
+          xml_respuesta: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "comprobantes_electronicos"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      gti_tarifa_pct: { Args: { _codigo_tarifa: number }; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      pos_context: { Args: Record<PropertyKey, never>; Returns: Json }
+      pos_create_credit_note: {
+        Args: { p_original_id: string; p_reason: string }
+        Returns: Json
+      }
+      pos_create_sale: {
+        Args: {
+          p_cash_register_id?: string
+          p_document_type?: string
+          p_items: Json
+          p_payments: Json
+          p_receptor?: Json
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      pos_my_receipts: {
+        Args: { p_limit?: number }
+        Returns: {
+          consecutivo: string
+          created_at: string
+          document_type: string
+          fiscal_state: string
+          invoice_id: string
+          invoice_number: string
+          invoice_status: string
+          total: number
+        }[]
+      }
+      pos_products: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          code: string
+          fiscal_ready: boolean
+          id: string
+          name: string
+          price: number
+          stock: number
+          tax_rate: number
+          unit: string
+        }[]
       }
     }
     Enums: {

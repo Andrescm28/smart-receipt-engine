@@ -1,3 +1,4 @@
+import { STATUS_LABEL } from '@/lib/fiscal-ui';
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -6,10 +7,10 @@ import { Receipt, FileCheck, Clock, AlertCircle, DollarSign } from 'lucide-react
 
 interface Comprobante {
   id: string;
-  consecutivo: string | null;
+  consecutivo_gti: string | null;
   clave_numerica: string | null;
   tipo_comprobante: string | null;
-  estado: string | null;
+  status: string | null;
   total: number | null;
   fecha_emision: string | null;
   receptor_nombre: string | null;
@@ -28,45 +29,30 @@ const estadoBadge = (e: string | null) => {
 };
 
 const AccountantDashboard = () => {
+  const [error,setError]=useState('');
+  const [stats,setStats]=useState({total:0,aceptados:0,pendientes:0,rechazados:0,totalFacturado:0});
   const [comprobantes, setComprobantes] = useState<Comprobante[]>([]);
   const [loading, setLoading] = useState(true);
   const [invoiceTotals, setInvoiceTotals] = useState({ total: 0, count: 0, today: 0 });
 
   const load = async () => {
     setLoading(true);
-    const [{ data: comps }, { data: invs }] = await Promise.all([
-      supabase.from('comprobantes_electronicos').select('*').order('fecha_emision', { ascending: false }).limit(100),
-      supabase.from('invoices').select('total, created_at'),
+    const [{data:comps,error:e1},{data:summary,error:e2}] = await Promise.all([
+      supabase.from('comprobantes_electronicos').select('id,consecutivo_gti,clave_numerica,tipo_comprobante,status,total,fecha_emision,receptor_nombre,hacienda_mensaje').order('fecha_emision',{ascending:false}).limit(100),
+      supabase.rpc('accounting_summary'),
     ]);
-    setComprobantes((comps as Comprobante[]) ?? []);
-
-    const today = new Date().toISOString().slice(0, 10);
-    const totals = (invs ?? []).reduce(
-      (acc: any, i: any) => {
-        const t = Number(i.total) || 0;
-        acc.total += t;
-        acc.count += 1;
-        if (i.created_at?.slice(0, 10) === today) acc.today += t;
-        return acc;
-      },
-      { total: 0, count: 0, today: 0 }
-    );
-    setInvoiceTotals(totals);
+    if(e1||e2){setError('No se pudieron cargar los datos contables');setLoading(false);return;}
+    setError('');setComprobantes((comps as Comprobante[])??[]);const s=summary as any;setInvoiceTotals({...s.sales,count:0});setStats(s.stats);
     setLoading(false);
   };
 
   useEffect(() => { load(); }, []);
 
-  const stats = {
-    total: comprobantes.length,
-    aceptados: comprobantes.filter((c) => c.estado?.toLowerCase() === 'aceptado').length,
-    pendientes: comprobantes.filter((c) => ['pendiente', 'enviado'].includes(c.estado?.toLowerCase() ?? '')).length,
-    rechazados: comprobantes.filter((c) => ['rechazado', 'error'].includes(c.estado?.toLowerCase() ?? '')).length,
-    totalFacturado: comprobantes.reduce((s, c) => s + (Number(c.total) || 0), 0),
-  };
+
 
   return (
     <div className="space-y-6">
+      {error&&<p role="alert">{error}</p>}
       <div>
         <h1 className="text-3xl font-bold text-gray-900">Dashboard de Contaduría</h1>
         <p className="text-gray-600">Monitoreo de facturación electrónica ante Hacienda.</p>
@@ -108,11 +94,11 @@ const AccountantDashboard = () => {
                   {comprobantes.map((c) => (
                     <tr key={c.id} className="border-b hover:bg-gray-50">
                       <td className="p-3 text-sm">{c.fecha_emision ? new Date(c.fecha_emision).toLocaleString() : '—'}</td>
-                      <td className="p-3 text-sm font-mono">{c.consecutivo || '—'}</td>
+                      <td className="p-3 text-sm font-mono">{c.consecutivo_gti || '—'}</td>
                       <td className="p-3 text-sm">{c.tipo_comprobante || '—'}</td>
                       <td className="p-3 text-sm">{c.receptor_nombre || '—'}</td>
                       <td className="p-3 text-sm">₡{Number(c.total ?? 0).toFixed(2)}</td>
-                      <td className="p-3"><Badge className={estadoBadge(c.estado)}>{c.estado ?? 'sin estado'}</Badge></td>
+                      <td className="p-3"><Badge className={estadoBadge(c.status)}>{STATUS_LABEL[c.status??''] ?? 'sin estado'}</Badge></td>
                       <td className="p-3 text-xs text-gray-600 max-w-xs truncate">{c.hacienda_mensaje || '—'}</td>
                     </tr>
                   ))}

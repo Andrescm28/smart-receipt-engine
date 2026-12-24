@@ -1,6 +1,6 @@
 // Pure emission orchestration with injected dependencies, so claim/idempotency rules are unit-tested without GTI.
 import { buildGtiDocument, FiscalBuildError, type FiscalDocumentInput } from "./payload.ts";
-import { interpretCargarDocumento, type EmitInterpretation, type RawGtiResult } from "./response.ts";
+import { interpretCargarDocumento, parseJsonPreservingDigits, type EmitInterpretation, type RawGtiResult } from "./response.ts";
 import { redactDeep } from "./sanitize.ts";
 
 export interface ClaimedComprobante {
@@ -79,7 +79,7 @@ export async function runEmission(deps: EmitDeps, comprobanteId: string, actorId
   const raw = await deps.send(payload);
   const it = interpretCargarDocumento(raw, c.numero_factura_interno);
   let parsed: unknown = null;
-  try { parsed = raw.bodyText ? JSON.parse(raw.bodyText) : null; } catch { parsed = raw.bodyText ? { raw: raw.bodyText.slice(0, 20000) } : null; }
+  try { parsed = raw.bodyText ? parseJsonPreservingDigits(raw.bodyText) : null; } catch { parsed = raw.bodyText ? { raw: raw.bodyText.slice(0, 20000) } : null; }
   const response = redactDeep(parsed);
 
   const patch: Record<string, unknown> = {

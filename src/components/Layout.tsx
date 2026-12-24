@@ -36,10 +36,12 @@ const Layout = ({ children, userRole, onLogout }: LayoutProps) => {
     { path: '/inventory-approvals', label: 'Aprobaciones', icon: CheckSquare, roles: ['admin'] },
     { path: '/billing', label: 'Facturación', icon: FileText, roles: ['admin'] },
     { path: '/reports', label: 'Reportes', icon: BarChart3, roles: ['admin'] },
-    { path: '/supermarkets', label: 'Supermercados', icon: Store, roles: ['admin'] },
+    { path: '/supermarkets', label: 'Supermercados y cajas', icon: Store, roles: ['admin'] },
     { path: '/users', label: 'Usuarios', icon: Users, roles: ['admin'] },
     { path: '/access-security', label: 'Seguridad de acceso', icon: Shield, roles: ['admin'] },
-    { path: '/emisor', label: 'Facturación Electrónica', icon: Receipt, roles: ['admin', 'accountant'] },
+    { path: '/cabys', label: 'Catálogo CABYS', icon: Package, roles: ['admin'] },
+    { path: '/electronic-documents', label: 'Facturación electrónica', icon: Receipt, roles: ['admin', 'accountant'] },
+    { path: '/emisor', label: 'Configuración GTI', icon: Receipt, roles: ['admin', 'accountant'] },
   ];
 
   const filteredMenuItems = menuItems.filter((item) => item.roles.includes(userRole));
@@ -71,7 +73,7 @@ const Layout = ({ children, userRole, onLogout }: LayoutProps) => {
       </Card>
 
       <div className="flex flex-1 overflow-hidden">
-        <Card className="w-64 rounded-none border-r shadow-sm">
+        <Card className="w-48 md:w-64 shrink-0 rounded-none border-r shadow-sm">
           <nav className="p-4 space-y-2">
             {filteredMenuItems.map((item) => {
               const Icon = item.icon;
@@ -94,7 +96,7 @@ const Layout = ({ children, userRole, onLogout }: LayoutProps) => {
           </nav>
         </Card>
 
-        <div className="flex-1 p-6 overflow-auto">{children}</div>
+        <div className="flex-1 min-w-0 p-4 md:p-6 overflow-auto">{children}</div>
       </div>
     </div>
   );

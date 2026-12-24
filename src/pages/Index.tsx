@@ -14,6 +14,8 @@ import Supermarkets from "@/components/Supermarkets";
 import InventoryRequests from "@/components/InventoryRequests";
 import InventoryApprovals from "@/components/InventoryApprovals";
 import AccountantDashboard from "@/components/AccountantDashboard";
+import ElectronicDocuments from '@/components/ElectronicDocuments';
+import CabysCatalog from '@/components/CabysCatalog';
 import AccessSecurity from "@/components/AccessSecurity";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -43,7 +45,7 @@ const Index = () => {
   if (!role) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <p className="text-gray-600">Asignando permisos...</p>
+        <div><p className="text-gray-600">No tiene un rol asignado. Contacte al administrador.</p><button onClick={signOut}>Cerrar Sesión</button></div>
       </div>
     );
   }
@@ -52,7 +54,7 @@ const Index = () => {
     return (
       <>
         <CashierLayout onLogout={signOut} onCashCut={() => setShowCashCut(true)}>
-          <Billing />
+          <Routes><Route path="/" element={<Billing/>}/><Route path="/billing" element={<Billing/>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes>
         </CashierLayout>
         {showCashCut && <CashCut onClose={() => setShowCashCut(false)} />}
       </>
@@ -79,6 +81,7 @@ const Index = () => {
           <Route path="/" element={<Navigate to="/accounting" replace />} />
           <Route path="/accounting" element={<AccountantDashboard />} />
           <Route path="/emisor" element={<EmisorConfig />} />
+          <Route path="/electronic-documents" element={<ElectronicDocuments/>}/>
           <Route path="*" element={<Navigate to="/accounting" replace />} />
         </Routes>
       </Layout>
@@ -90,12 +93,14 @@ const Index = () => {
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/products" element={<Products userRole={role} />} />
+        <Route path="/cabys" element={<CabysCatalog/>}/>
         <Route path="/billing" element={<Billing />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/users" element={<Users />} />
         <Route path="/access-security" element={<AccessSecurity />} />
         <Route path="/supermarkets" element={<Supermarkets />} />
         <Route path="/emisor" element={<EmisorConfig />} />
+          <Route path="/electronic-documents" element={<ElectronicDocuments/>}/>
         <Route path="/inventory-approvals" element={<InventoryApprovals />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

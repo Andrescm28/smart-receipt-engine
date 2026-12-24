@@ -1255,6 +1255,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accounting_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_set_user_role: {
         Args: {
           p_grant: boolean
@@ -1376,6 +1377,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      fiscal_query_claim: {
+        Args: { p_actor: string; p_comprobante_id: string }
+        Returns: string
+      }
       fiscal_requeue: {
         Args: {
           p_actor: string
@@ -1479,6 +1484,7 @@ export type Database = {
         }
         Returns: Json
       }
+      pos_dashboard_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       pos_my_receipts: {
         Args: { p_limit?: number }
         Returns: {
@@ -1505,6 +1511,7 @@ export type Database = {
           unit: string
         }[]
       }
+      pos_report_summary: { Args: { p_since: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "cashier" | "inventory" | "accountant"

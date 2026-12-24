@@ -3,12 +3,12 @@ import { decodeBase64, encodeBase64 } from "jsr:@std/encoding@1/base64";
 import { z } from "npm:zod@3";
 import { authenticate, denoFetch, gtiGate, json, TIPO_DOC_GTI, writeLog } from "../_shared/gti/server.ts";
 import { gtiConsultaDocumento, gtiConsultaXmlEnviado, gtiEstadoHacienda, gtiPdfEmision } from "../_shared/gti/client.ts";
-import { extractXml, interpretConsultaDocumento, interpretEstadoHacienda } from "../_shared/gti/response.ts";
+import { extractXml, interpretConsultaDocumento, interpretEstadoHacienda, parseJsonPreservingDigits } from "../_shared/gti/response.ts";
 import { redactDeep } from "../_shared/gti/sanitize.ts";
 
 const Body = z.object({ comprobante_id: z.string().uuid(), action: z.enum(["documento", "hacienda", "xml", "pdf"]) });
 const STALE_MS = 2 * 60 * 1000;
-const safeJson = (t: string | null) => { try { return t ? redactDeep(JSON.parse(t)) : null; } catch { return t ? { raw: t.slice(0, 20000) } : null; } };
+const safeJson = (t: string | null) => { try { return t ? redactDeep(parseJsonPreservingDigits(t)) : null; } catch { return t ? { raw: t.slice(0, 20000) } : null; } };
 const b64 = (s: string) => { try { return new TextDecoder().decode(decodeBase64(s.replace(/\s+/g, ""))); } catch { return null; } };
 
 Deno.serve(async (req) => {
@@ -41,10 +41,8 @@ Deno.serve(async (req) => {
     }
 
     if (action === "documento") {
-      const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-      const { count } = await db.from("comprobantes_logs").select("id", { count: "exact", head: true })
-        .eq("comprobante_id", id).eq("accion", "QUERY_DOC").eq("estado_resultado", "NOT_FOUND").gte("created_at", since);
-      if ((count ?? 0) >= 5) return json({ error: "Límite de GTI: 5 consultas negativas por comprobante cada 10 minutos", code: "rate_limited" }, 429);
+      const { error: queryError } = await db.rpc("fiscal_query_claim", { p_comprobante_id: id, p_actor: caller.userId });
+      if (queryError) return json({ error: "Límite de GTI: 5 consultas por comprobante cada 10 minutos", code: "rate_limited" }, 429);
       const r = await gtiConsultaDocumento(denoFetch, gate.creds, TIPO_DOC_GTI[comp.doc_type], comp.numero_factura_interno);
       const it = r.httpStatus === 200 ? interpretConsultaDocumento(r.bodyText) : null;
       const outcome = r.timedOut || r.httpStatus === null ? "NO_RESPONSE" : it?.found ? "FOUND" : r.httpStatus === 200 ? "NOT_FOUND" : "HTTP_ERROR";

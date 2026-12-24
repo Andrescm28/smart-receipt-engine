@@ -96,7 +96,7 @@ export function interpretCargarDocumento(raw: RawGtiResult, numeroFactura: strin
     const clave = fields.claveNumerica && /^\d{50}$/.test(fields.claveNumerica) ? fields.claveNumerica : null;
     return { ...merged, claveNumerica: clave, outcome: "ISSUED", reason: "GTI emitió el documento (código 0)" };
   }
-  return { ...merged, consecutivo: null, claveNumerica: null, outcome: "ERROR", reason: `GTI devolvió el código ${fields.codigo}` };
+  return { ...merged, consecutivo: null, claveNumerica: null, outcome: "UNKNOWN", reason: `GTI devolvió el código ${fields.codigo}; conservar respuesta y conciliar` };
 }
 
 export interface ConsultaInterpretation { found: boolean; consecutivo: string | null; cantConsultas: string | null; }
@@ -119,7 +119,7 @@ export function interpretEstadoHacienda(bodyText: string | null): { outcome: Hac
   if (!obj || typeof obj !== "object") return { outcome: "UNRECOGNIZED", label: null };
   const rec = obj as Record<string, unknown>;
   const codigo = str(rec.Codigo);
-  const values = Object.values(rec).filter((v) => typeof v === "string").map((v) => (v as string).trim().toLowerCase());
+  const values = [rec.EstadoHacienda, rec.Estado, rec["ind-estado"]].filter((v) => typeof v === "string").map((v) => (v as string).trim().toLowerCase());
   if (codigo === "101") return { outcome: "PENDING", label: "101" };
   if (values.includes("aceptado")) return { outcome: "ACCEPTED", label: codigo ?? "aceptado" };
   if (values.includes("rechazado")) return { outcome: "REJECTED", label: codigo ?? "rechazado" };

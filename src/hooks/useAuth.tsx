@@ -64,7 +64,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       .eq('user_id', userId);
     const list = (data ?? []).map((r: any) => r.role as AppRole);
     setRoles(list);
-    const primary = ROLE_PRIORITY.find((r) => list.includes(r)) ?? 'cashier';
+    const primary = ROLE_PRIORITY.find((r) => list.includes(r)) ?? null;
     setRole(primary);
   };
 

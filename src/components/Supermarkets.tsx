@@ -1,3 +1,4 @@
+import CashRegisters from '@/components/CashRegisters';
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,7 @@ interface Supermarket {
   name: string;
   address: string | null;
   phone: string | null;
-  active: boolean;
+  active: boolean; gti_sucursal: number | null; codigo_actividad: string | null;
 }
 
 const Supermarkets = () => {
@@ -23,7 +24,7 @@ const Supermarkets = () => {
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Supermarket | null>(null);
-  const [form, setForm] = useState({ name: '', address: '', phone: '', active: true });
+  const [form, setForm] = useState({ name: '', address: '', phone: '', active: true, gti_sucursal: '', codigo_actividad: '' });
 
   const load = async () => {
     setLoading(true);
@@ -36,18 +37,18 @@ const Supermarkets = () => {
 
   const openNew = () => {
     setEditing(null);
-    setForm({ name: '', address: '', phone: '', active: true });
+    setForm({ name: '', address: '', phone: '', active: true, gti_sucursal: '', codigo_actividad: '' });
     setOpen(true);
   };
   const openEdit = (s: Supermarket) => {
     setEditing(s);
-    setForm({ name: s.name, address: s.address ?? '', phone: s.phone ?? '', active: s.active });
+    setForm({ name: s.name, address: s.address ?? '', phone: s.phone ?? '', active: s.active, gti_sucursal: String(s.gti_sucursal??''), codigo_actividad: s.codigo_actividad??'' });
     setOpen(true);
   };
 
   const save = async () => {
     if (!form.name.trim()) return toast({ title: 'Nombre requerido', variant: 'destructive' });
-    const payload = { name: form.name.trim(), address: form.address || null, phone: form.phone || null, active: form.active };
+    const payload = { name: form.name.trim(), address: form.address || null, phone: form.phone || null, active: form.active, gti_sucursal: form.gti_sucursal?Number(form.gti_sucursal):null, codigo_actividad: form.codigo_actividad||null };
     const { error } = editing
       ? await supabase.from('supermarkets').update(payload).eq('id', editing.id)
       : await supabase.from('supermarkets').insert(payload);
@@ -61,7 +62,7 @@ const Supermarkets = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Supermercados</h1>
+          <h1 className="text-3xl font-bold text-gray-900">Supermercados y cajas</h1>
           <p className="text-gray-600">Administra las sucursales del sistema.</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
@@ -74,6 +75,8 @@ const Supermarkets = () => {
               <div><Label>Nombre</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
               <div><Label>Dirección</Label><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
               <div><Label>Teléfono</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
+              <div><Label htmlFor="branch-gti">Número de sucursal GTI</Label><Input id="branch-gti" type="number" min="1" max="999" value={form.gti_sucursal} onChange={e=>setForm({...form,gti_sucursal:e.target.value})}/></div>
+              <div><Label htmlFor="branch-activity">Código de actividad GTI</Label><Input id="branch-activity" value={form.codigo_actividad} onChange={e=>setForm({...form,codigo_actividad:e.target.value})}/></div>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} />
                 Activo
@@ -118,6 +121,7 @@ const Supermarkets = () => {
           )}
         </CardContent>
       </Card>
+      <CashRegisters supermarkets={items}/>
     </div>
   );
 };

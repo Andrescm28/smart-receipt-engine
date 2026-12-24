@@ -5,37 +5,15 @@ import { Package, FileText, TrendingUp, DollarSign } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 const Dashboard = () => {
+  const [error,setError]=useState('');
   const [stats, setStats] = useState({ todaySales: 0, todayInvoices: 0, todayItems: 0, lowStock: 0 });
   const [weekly, setWeekly] = useState<{ name: string; ventas: number }[]>([]);
 
   useEffect(() => {
     const load = async () => {
-      const startOfToday = new Date(); startOfToday.setHours(0, 0, 0, 0);
-      const sevenDaysAgo = new Date(); sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6); sevenDaysAgo.setHours(0, 0, 0, 0);
-
-      const [{ data: today }, { data: weekInv }, { data: items }, { data: low }] = await Promise.all([
-        supabase.from('invoices').select('total').eq('status', 'paid').gte('created_at', startOfToday.toISOString()),
-        supabase.from('invoices').select('total, created_at').eq('status', 'paid').gte('created_at', sevenDaysAgo.toISOString()),
-        supabase.from('invoice_items').select('quantity, created_at').gte('created_at', startOfToday.toISOString()),
-        supabase.from('products').select('id, stock, min_stock').eq('active', true),
-      ]);
-
-      const todaySales = (today ?? []).reduce((s: number, r: any) => s + Number(r.total), 0);
-      const todayItems = (items ?? []).reduce((s: number, r: any) => s + Number(r.quantity), 0);
-      const lowStock = (low ?? []).filter((p: any) => Number(p.stock) <= Number(p.min_stock)).length;
-      setStats({ todaySales, todayInvoices: today?.length ?? 0, todayItems, lowStock });
-
-      const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-      const buckets: Record<string, number> = {};
-      for (let i = 6; i >= 0; i--) {
-        const d = new Date(); d.setDate(d.getDate() - i);
-        buckets[d.toDateString()] = 0;
-      }
-      (weekInv ?? []).forEach((r: any) => {
-        const k = new Date(r.created_at).toDateString();
-        if (k in buckets) buckets[k] += Number(r.total);
-      });
-      setWeekly(Object.entries(buckets).map(([k, v]) => ({ name: days[new Date(k).getDay()], ventas: Math.round(v * 100) / 100 })));
+      const {data,error} = await supabase.rpc('pos_dashboard_summary');
+      if(error){setError(error.message);return;} setError('');
+      const report=data as any;setStats({todaySales:report.todaySales,todayInvoices:report.todayInvoices,todayItems:report.todayItems,lowStock:report.lowStock});setWeekly(report.weekly);
     };
     load();
   }, []);
@@ -49,6 +27,7 @@ const Dashboard = () => {
 
   return (
     <div className="space-y-6">
+      {error&&<p role="alert">No se pudo cargar el resumen: {error}</p>}
       <div>
         <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
         <p className="text-gray-600">Resumen de tu supermercado</p>

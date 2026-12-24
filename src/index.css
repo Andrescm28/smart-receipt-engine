@@ -99,3 +99,9 @@
     @apply bg-background text-foreground;
   }
 }
+@media print {
+  body * { visibility: hidden; }
+  #pos-print-receipt, #pos-print-receipt * { visibility: visible; }
+  #pos-print-receipt { display: block !important; position: absolute; left: 0; top: 0; width: 100%; color: black; background: white; }
+  @page { size: A4; margin: 12mm; }
+}

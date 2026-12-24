@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#14B8A6'];
 
 const Reports = () => {
+  const [error, setError] = useState('');
   const [dateRange, setDateRange] = useState<'today' | 'week' | 'month'>('week');
   const [byDay, setByDay] = useState<{ name: string; ventas: number; facturas: number }[]>([]);
   const [byCategory, setByCategory] = useState<{ name: string; value: number }[]>([]);
@@ -21,57 +22,10 @@ const Reports = () => {
       else if (dateRange === 'week') since.setDate(since.getDate() - 7);
       else since.setMonth(since.getMonth() - 1);
 
-      const [{ data: invoices }, { data: items }, { data: profiles }] = await Promise.all([
-        supabase.from('invoices').select('id, total, created_at, cashier_id').eq('status', 'paid').gte('created_at', since.toISOString()),
-        supabase.from('invoice_items').select('product_name, quantity, line_total, created_at').gte('created_at', since.toISOString()),
-        supabase.from('profiles').select('id, full_name, email'),
-      ]);
-
-      // By day
-      const dayMap: Record<string, { ventas: number; facturas: number }> = {};
-      (invoices ?? []).forEach((i: any) => {
-        const k = new Date(i.created_at).toLocaleDateString();
-        if (!dayMap[k]) dayMap[k] = { ventas: 0, facturas: 0 };
-        dayMap[k].ventas += Number(i.total);
-        dayMap[k].facturas += 1;
-      });
-      setByDay(Object.entries(dayMap).map(([name, v]) => ({ name, ...v })));
-
-      // Top products + by name aggregated
-      const prodMap: Record<string, { sold: number; revenue: number }> = {};
-      (items ?? []).forEach((it: any) => {
-        if (!prodMap[it.product_name]) prodMap[it.product_name] = { sold: 0, revenue: 0 };
-        prodMap[it.product_name].sold += Number(it.quantity);
-        prodMap[it.product_name].revenue += Number(it.line_total);
-      });
-      const top = Object.entries(prodMap)
-        .map(([name, v]) => ({ name, ...v }))
-        .sort((a, b) => b.revenue - a.revenue)
-        .slice(0, 10);
-      setTopProducts(top);
-
-      // By category — need category from products
-      const { data: prods } = await supabase.from('products').select('name, category');
-      const catByName: Record<string, string> = {};
-      (prods ?? []).forEach((p: any) => { catByName[p.name] = p.category ?? 'Otros'; });
-      const catMap: Record<string, number> = {};
-      (items ?? []).forEach((it: any) => {
-        const c = catByName[it.product_name] ?? 'Otros';
-        catMap[c] = (catMap[c] ?? 0) + Number(it.line_total);
-      });
-      setByCategory(Object.entries(catMap).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 })));
-
-      // By cashier
-      const profMap: Record<string, string> = {};
-      (profiles ?? []).forEach((p: any) => { profMap[p.id] = p.full_name || p.email || p.id.slice(0, 8); });
-      const cashMap: Record<string, { total: number; count: number }> = {};
-      (invoices ?? []).forEach((i: any) => {
-        const n = profMap[i.cashier_id] ?? 'Desconocido';
-        if (!cashMap[n]) cashMap[n] = { total: 0, count: 0 };
-        cashMap[n].total += Number(i.total);
-        cashMap[n].count += 1;
-      });
-      setByCashier(Object.entries(cashMap).map(([name, v]) => ({ name, ...v })));
+      const { data, error } = await supabase.rpc('pos_report_summary', { p_since: since.toISOString() });
+      if (error) { setError(error.message); return; }
+      setError(''); const report = data as any;
+      setByDay(report.by_day); setTopProducts(report.top_products); setByCategory(report.by_category); setByCashier(report.by_cashier);
     };
     load();
   }, [dateRange]);
@@ -81,6 +35,7 @@ const Reports = () => {
 
   return (
     <div className="space-y-6">
+      {error && <p role="alert">No se pudieron cargar los reportes: {error}</p>}
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Reportes</h1>

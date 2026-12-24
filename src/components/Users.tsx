@@ -18,7 +18,7 @@ interface UserRow {
   email: string | null;
   roles: Role[];
   created_at: string;
-  supermarket_id: string | null;
+  supermarket_id: string | null; cash_register_id: string | null;
 }
 
 const ROLE_OPTIONS: { value: Role; label: string }[] = [
@@ -48,6 +48,7 @@ const Users = () => {
   const { toast } = useToast();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [supermarkets, setSupermarkets] = useState<Supermarket[]>([]);
+  const [registers, setRegisters] = useState<{id:string;name:string;supermarket_id:string}[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -71,24 +72,20 @@ const Users = () => {
     (roles ?? []).forEach((r: any) => { byUser[r.user_id] = [...(byUser[r.user_id] ?? []), r.role as Role]; });
     setUsers((profiles ?? []).map((p: any) => ({ ...p, roles: byUser[p.id] ?? [] })));
     setSupermarkets((sms as Supermarket[]) ?? []);
+    const { data: regs } = await supabase.from('cash_registers').select('id,name,supermarket_id');setRegisters(regs??[]);
     setLoading(false);
   };
 
   useEffect(() => { load(); }, []);
 
   const toggleRole = async (userId: string, role: Role, has: boolean) => {
-    if (has) {
-      const { error } = await supabase.from('user_roles').delete().eq('user_id', userId).eq('role', role);
-      if (error) return toast({ title: 'Error', description: error.message, variant: 'destructive' });
-    } else {
-      const { error } = await supabase.from('user_roles').insert({ user_id: userId, role });
-      if (error) return toast({ title: 'Error', description: error.message, variant: 'destructive' });
-    }
+    const { error } = await supabase.rpc('admin_set_user_role', { p_user_id: userId, p_role: role, p_grant: !has });
+    if (error) return toast({ title: 'Error', description: error.message, variant: 'destructive' });
     load();
   };
 
   const updateSupermarket = async (userId: string, supermarket_id: string) => {
-    const { error } = await supabase.from('profiles').update({ supermarket_id: supermarket_id || null }).eq('id', userId);
+    const { error } = await supabase.from('profiles').update({ supermarket_id: supermarket_id || null, cash_register_id: null }).eq('id', userId);
     if (error) return toast({ title: 'Error', description: error.message, variant: 'destructive' });
     toast({ title: 'Supermercado actualizado' });
     load();
@@ -194,7 +191,7 @@ const Users = () => {
                     <th className="text-left p-4 font-medium text-gray-600">Email</th>
                     <th className="text-left p-4 font-medium text-gray-600">Roles</th>
                     <th className="text-left p-4 font-medium text-gray-600">Supermercado</th>
-                    <th className="text-left p-4 font-medium text-gray-600">Gestionar roles</th>
+                    <th className="text-left p-4 font-medium text-gray-600">Caja</th><th className="text-left p-4 font-medium text-gray-600">Gestionar roles</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -225,6 +222,7 @@ const Users = () => {
                           </SelectContent>
                         </Select>
                       </td>
+                      <td className="p-4"><Select value={u.cash_register_id??'none'} onValueChange={async v=>{const {error}=await supabase.from('profiles').update({cash_register_id:v==='none'?null:v}).eq('id',u.id);if(error)toast({title:'No se pudo asignar caja',description:error.message,variant:'destructive'});else load();}}><SelectTrigger aria-label={`Caja de ${u.full_name}`}><SelectValue placeholder="Sin caja"/></SelectTrigger><SelectContent><SelectItem value="none">Sin caja</SelectItem>{registers.filter(r=>r.supermarket_id===u.supermarket_id).map(r=><SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}</SelectContent></Select></td>
                       <td className="p-4">
                         <div className="flex flex-wrap gap-1">
                           {ROLE_OPTIONS.map((o) => {

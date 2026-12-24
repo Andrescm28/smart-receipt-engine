@@ -90,14 +90,14 @@ export function makeEmitDeps(admin: SupabaseClient, creds: GtiCredentials): Emit
     },
     loadFiscalInput: (c) => loadFiscalInput(admin, c),
     async saveRequest(c, payload) {
-      const { error } = await admin.from("comprobantes_electronicos")
-        .update({ request_fiscal: payload, request_fiscal_at: new Date().toISOString() }).eq("id", c.id).eq("lock_token", c.lock_token);
-      if (error) throw new Error("No se pudo guardar la solicitud fiscal");
+      const { data, error } = await admin.from("comprobantes_electronicos")
+        .update({ request_fiscal: payload, request_fiscal_at: new Date().toISOString() }).eq("id", c.id).eq("lock_token", c.lock_token).select("id");
+      if (error || !data?.length) throw new Error("No se pudo guardar la solicitud fiscal");
     },
     log: (entry) => writeLog(admin, entry),
     async finish(c, patch) {
-      const { error } = await admin.from("comprobantes_electronicos").update(patch).eq("id", c.id).eq("lock_token", c.lock_token);
-      if (error) throw new Error("No se pudo actualizar el estado del comprobante");
+      const { data, error } = await admin.from("comprobantes_electronicos").update(patch).eq("id", c.id).eq("lock_token", c.lock_token).select("id");
+      if (error || !data?.length) throw new Error("No se pudo actualizar el estado del comprobante");
     },
     send: (payload) => gtiCargarDocumento(denoFetch, creds, payload),
     now: () => new Date().toISOString(),

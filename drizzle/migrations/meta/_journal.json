@@ -43,6 +43,27 @@
       "when": 1798075928710,
       "tag": "0005_pos_sale_fiscal_and_cabys_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798085046323,
+      "tag": "0006_fiscal_guards_and_reporting",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798085203194,
+      "tag": "0007_restrict_trigger_function_execute",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798085321781,
+      "tag": "0008_fix_pos_context_missing_setup",
+      "breakpoints": true
     }
   ]
 }

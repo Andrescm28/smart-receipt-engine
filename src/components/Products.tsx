@@ -8,6 +8,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { Search, Plus, Edit, Trash2 } from 'lucide-react';
+import CabysPicker from '@/components/CabysPicker';
+import { TAX_OPTIONS } from '@/lib/fiscal-ui';
+import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface ProductRow {
@@ -21,13 +24,14 @@ export interface ProductRow {
   stock: number;
   min_stock: number;
   active: boolean;
+  cabys_code: string | null; tax_rate_code: number | null; tax_rate: number; gti_unit_code: number | null; is_service: boolean; fiscal_confirmed_at: string | null;
 }
 
 interface ProductsProps {
   userRole: 'admin' | 'cashier' | 'inventory' | 'accountant';
 }
 
-const emptyForm = { code: '', name: '', price: 0, cost_price: 0, category: '', unit: 'Unidad', stock: 0, min_stock: 0 };
+const emptyForm = { code: '', name: '', price: 0, cost_price: 0, category: '', unit: 'Unidad', stock: 0, min_stock: 0, cabys_code: '', tax_code: 1, tax_rate_code: 0, tax_rate: 13, gti_unit_code: 0, is_service: false };
 
 const Products = ({ userRole }: ProductsProps) => {
   const { toast } = useToast();
@@ -68,12 +72,14 @@ const Products = ({ userRole }: ProductsProps) => {
       toast({ title: 'Error', description: 'Completa todos los campos', variant: 'destructive' });
       return;
     }
+    if (form.cabys_code && (!form.tax_rate_code || !form.gti_unit_code)) return toast({ title: 'Confirme tarifa y unidad GTI', variant: 'destructive' });
+    const payload = { ...form, cabys_code: form.cabys_code || null, tax_rate_code: form.tax_rate_code || null, gti_unit_code: form.gti_unit_code || null };
     if (editingId) {
-      const { error } = await supabase.from('products').update(form).eq('id', editingId);
+      const { error } = await supabase.from('products').update(payload).eq('id', editingId);
       if (error) return toast({ title: 'Error', description: error.message, variant: 'destructive' });
       toast({ title: 'Producto actualizado' });
     } else {
-      const { error } = await supabase.from('products').insert(form);
+      const { error } = await supabase.from('products').insert(payload);
       if (error) return toast({ title: 'Error', description: error.message, variant: 'destructive' });
       toast({ title: 'Producto creado' });
     }
@@ -94,6 +100,7 @@ const Products = ({ userRole }: ProductsProps) => {
       unit: p.unit,
       stock: Number(p.stock),
       min_stock: Number(p.min_stock),
+      cabys_code: p.cabys_code ?? '', tax_code: 1, tax_rate_code: p.tax_rate_code ?? 0, tax_rate: Number(p.tax_rate), gti_unit_code: p.gti_unit_code ?? 0, is_service: p.is_service,
     });
     setIsDialogOpen(true);
   };
@@ -131,7 +138,7 @@ const Products = ({ userRole }: ProductsProps) => {
                 <Plus className="h-4 w-4" /> Nuevo Producto
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md">
+            <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>{editingId ? 'Editar Producto' : 'Nuevo Producto'}</DialogTitle>
               </DialogHeader>
@@ -154,6 +161,11 @@ const Products = ({ userRole }: ProductsProps) => {
                     <SelectContent>{units.map((u) => <SelectItem key={u} value={u}>{u}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
+                <p className="text-xs text-muted-foreground">El precio de venta es neto antes de IVA. El impuesto se agrega al cobrar.</p>
+                <CabysPicker value={form.cabys_code} onSelect={r => { const option = TAX_OPTIONS.find(o=>o.rate === Number(r.tax_rate)); setForm({...form,cabys_code:r.code,tax_rate_code:0,tax_rate:r.tax_rate==null?form.tax_rate:Number(r.tax_rate)}); toast({title: 'CABYS seleccionado', description: option ? `Tarifa sugerida: ${option.label}. Selecciónela para confirmar.` : 'Revise y confirme la tarifa.'}); }}/>
+                <div><Label>Clasificación IVA (confirmar)</Label><Select value={String(form.tax_rate_code)} onValueChange={v=>{const o=TAX_OPTIONS.find(o=>o.code===Number(v));setForm({...form,tax_rate_code:Number(v),tax_rate:o?.rate??form.tax_rate});}}><SelectTrigger aria-label="Clasificación IVA"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="0">Sin clasificar</SelectItem>{TAX_OPTIONS.map(o=><SelectItem key={o.code} value={String(o.code)}>{o.label}</SelectItem>)}</SelectContent></Select></div>
+                <div><Label>Unidad fiscal GTI (confirmar)</Label><Select value={String(form.gti_unit_code)} onValueChange={v=>setForm({...form,gti_unit_code:Number(v)})}><SelectTrigger aria-label="Unidad fiscal GTI"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="0">Sin definir</SelectItem><SelectItem value="1">Unidad (1)</SelectItem><SelectItem value="2">Kilogramo (2)</SelectItem><SelectItem value="5">Litro (5)</SelectItem><SelectItem value="100">Otros servicios (100, no validado)</SelectItem></SelectContent></Select><p className="text-xs">Libra: no se convierte automáticamente; defina la unidad fiscal con el administrador.</p></div>
+                <div className="flex gap-2 items-center"><Checkbox id="product-service" checked={form.is_service} onCheckedChange={v=>setForm({...form,is_service:v===true})}/><Label htmlFor="product-service">Servicio (emisión no validada)</Label></div>
                 <div><Label>Stock</Label><Input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: parseFloat(e.target.value) || 0 })} /></div>
                 <div><Label>Stock mínimo</Label><Input type="number" value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: parseFloat(e.target.value) || 0 })} /></div>
                 <Button onClick={handleSave} className="w-full">{editingId ? 'Actualizar' : 'Crear'}</Button>
@@ -186,9 +198,9 @@ const Products = ({ userRole }: ProductsProps) => {
                   </div>
                   {(userRole === 'admin' || userRole === 'inventory') && (
                     <div className="flex gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => handleEdit(p)}><Edit className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="sm" aria-label={`Editar ${p.name}`} onClick={() => handleEdit(p)}><Edit className="h-4 w-4" /></Button>
                       {userRole === 'admin' && (
-                        <Button variant="ghost" size="sm" onClick={() => handleDelete(p.id)} className="text-red-600"><Trash2 className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="sm" aria-label={`Eliminar ${p.name}`} onClick={() => handleDelete(p.id)} className="text-red-600"><Trash2 className="h-4 w-4" /></Button>
                       )}
                     </div>
                   )}
@@ -196,6 +208,7 @@ const Products = ({ userRole }: ProductsProps) => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
+                  <Badge variant="outline">{p.fiscal_confirmed_at ? `CABYS ${p.cabys_code}` : 'Sin clasificación fiscal'}</Badge>
                   <div className="flex justify-between"><span className="text-sm text-gray-600">Costo:</span><span className="font-medium text-gray-700">₡{Number(p.cost_price ?? 0).toFixed(2)}</span></div>
                   <div className="flex justify-between"><span className="text-sm text-gray-600">Precio venta:</span><span className="font-semibold text-green-600">₡{Number(p.price).toFixed(2)}</span></div>
                   <div className="flex justify-between"><span className="text-sm text-gray-600">Categoría:</span><Badge variant="secondary">{p.category}</Badge></div>

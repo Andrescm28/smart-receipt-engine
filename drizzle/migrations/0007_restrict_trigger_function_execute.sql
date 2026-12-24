@@ -1,0 +1,9 @@
+REVOKE EXECUTE ON FUNCTION public.adjustment_review_guard() FROM public, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.cash_cut_calculate() FROM public, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.products_stock_guard() FROM public, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.products_fiscal_stamp() FROM public, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.comprobantes_guard() FROM public, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.comprobantes_logs_append_only() FROM public, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.prevent_second_credit_note() FROM public, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.emisor_config_guard() FROM public, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.cabys_codes_prepare() FROM public, anon, authenticated;

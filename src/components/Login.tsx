@@ -34,12 +34,12 @@ const Login = () => {
         <CardContent>
           <form onSubmit={handleSignIn} className="space-y-4">
             <div>
-              <Label>Correo</Label>
-              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <Label htmlFor="login-email">Correo</Label>
+              <Input id="login-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
             <div>
-              <Label>Contraseña</Label>
-              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <Label htmlFor="login-password">Contraseña</Label>
+              <Input id="login-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Procesando...' : 'Iniciar Sesión'}

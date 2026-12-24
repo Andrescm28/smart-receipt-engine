@@ -15,16 +15,31 @@ export function cabysRule(description: string, categories: string[]): string | n
   if (EXCLUDE.test(text)) return null;
   return CABYS_RULES.find(r => r.pattern.test(text))?.name ?? null;
 }
+/** Reads the catalog's tax cell: "13%", "Exento", a plain number, or an Excel percent cell (0.13). Unknown text gives no rate; an impossible number is undefined. */
+export function parseCabysRate(raw: unknown): number | null | undefined {
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw) || raw < 0 || raw > 100) return undefined;
+    // Excel stores percent cells as fractions; no CABYS rate is below 0.5 %, so a smaller positive number is a fraction.
+    return raw > 0 && raw < 0.5 ? Math.round(raw * 1e6) / 1e4 : raw;
+  }
+  const t = norm(raw).replace('%','').replace(',','.').trim();
+  if (/^exent[oa]$/.test(t)) return 0;
+  if (!/^\d+(\.\d+)?$/.test(t)) return null;
+  const n = Number(t); return n > 100 ? undefined : n;
+}
 /** Parses a header-based CSV/XLSX sheet. It never guesses fiscal codes or rates. */
 export function previewCabys(matrix: unknown[][]) {
   const errors: string[] = []; const rows: CabysRow[] = []; const seen = new Set<string>(); let excluded = 0, duplicates = 0;
-  const headerIndex = matrix.findIndex(row => row.some(v => /codigo.*(bien|servicio|cabys)|^codigo$/.test(norm(v))));
+  // The official BCCR sheet names the code "Categoría 9" and its text "Descripción (categoría 9)", with the header on the second row.
+  const CODE_H = /codigo.*(bien|servicio|cabys)|^codigo$|^categoria 9$/; const DESC_H = /descripcion.*(bien|servicio|cabys)|^descripcion$|^descripcion \(categoria 9\)$/;
+  const headerIndex = matrix.findIndex(row => row.some(v => CODE_H.test(norm(v))) && row.some(v => DESC_H.test(norm(v))));
   if (headerIndex < 0) throw new Error('No se encontró una columna Código CABYS. Revise la hoja del catálogo.');
   const h = matrix[headerIndex].map(norm);
-  const codeIx = h.findIndex(v => /codigo.*(bien|servicio|cabys)|^codigo$/.test(v));
-  const descIx = h.findIndex(v => /descripcion.*(bien|servicio|cabys)|^descripcion$/.test(v));
+  const codeIx = h.findIndex(v => CODE_H.test(v));
+  const descIx = h.findIndex(v => DESC_H.test(v));
   const rateIx = h.findIndex(v => /impuesto|tarifa|iva/.test(v));
-  const catIxs = h.map((v,i) => /categoria|nivel/.test(v) ? i : -1).filter(i => i >= 0);
+  const official = h.some(v => /^descripcion \(categoria 1\)$/.test(v));
+  const catIxs = h.map((v,i) => i !== codeIx && i !== descIx && (official ? /^descripcion \(categoria [1-8]\)$/ : /categoria|nivel/).test(v) ? i : -1).filter(i => i >= 0);
   if (descIx < 0) throw new Error('No se encontró la descripción oficial del código.');
   for (let i=headerIndex+1;i<matrix.length;i++) {
     const r = matrix[i]; if (!r.some(v => v != null && v !== '')) continue;
@@ -37,11 +52,10 @@ export function previewCabys(matrix: unknown[][]) {
     if (!rule) { excluded++; continue; }
     if (seen.has(code)) { duplicates++; continue; } seen.add(code);
     const rawRate = rateIx < 0 ? null : r[rateIx];
-    let rate: number | null = null;
+    let rate: number | null | undefined = null;
     if (rawRate != null && rawRate !== '') {
-      const t = String(rawRate).replace('%','').replace(',','.').trim();
-      rate = Number(t);
-      if (!Number.isFinite(rate) || rate < 0 || rate > 100) { errors.push(`Fila ${i+1}: tarifa inválida`); continue; }
+      rate = parseCabysRate(rawRate);
+      if (rate === undefined) { errors.push(`Fila ${i+1}: tarifa inválida`); continue; }
     }
     rows.push({ code, description, tax_rate: rate, categories, rule });
   }

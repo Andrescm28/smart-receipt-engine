@@ -7,8 +7,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CABYS_RULES, parseCsv, previewCabys } from '@/lib/cabys-import';
-import readXlsxFile from 'read-excel-file';
+import readXlsxFile, { readSheetNames } from 'read-excel-file';
 
+// The official workbook has several sheets (changes, school supplies); only the catalog sheet is imported.
+const readCatalogSheet = async (f: File) => {
+  const names = await readSheetNames(f);
+  const sheet = names.find(n => /^cat[aá]logo/i.test(n.trim())) ?? names.find(n => /cabys/i.test(n)) ?? names[0];
+  return readXlsxFile(f, { sheet });
+};
 const CabysCatalog = () => {
   const { toast }=useToast(); const qc=useQueryClient(); const [busy,setBusy]=useState(false); const [file,setFile]=useState<File|null>(null);
   const [preview,setPreview]=useState<ReturnType<typeof previewCabys>|null>(null); const [version,setVersion]=useState(''); const [date,setDate]=useState(''); const [manual,setManual]=useState('');
@@ -20,7 +26,7 @@ const CabysCatalog = () => {
     setPreview(null);setFile(f??null);if(!f)return;
     if(f.size>30*1024*1024)return toast({title:'Archivo demasiado grande (máximo 30 MB)',variant:'destructive'});
     setBusy(true);
-    try{const matrix=f.name.toLowerCase().endsWith('.csv')?parseCsv(await f.text()):await readXlsxFile(f);setPreview(previewCabys(matrix));}
+    try{const matrix=f.name.toLowerCase().endsWith('.csv')?parseCsv(await f.text()):await readCatalogSheet(f);setPreview(previewCabys(matrix));}
     catch(e){toast({title:'No se pudo leer el catálogo',description:(e as Error).message,variant:'destructive'});}finally{setBusy(false);}
   };
   const importRows=async()=>{

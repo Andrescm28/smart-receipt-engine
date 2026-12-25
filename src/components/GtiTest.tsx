@@ -34,7 +34,7 @@ export default function GtiTest() {
     queryFn: async () => {
       const { data, error } = await supabase.functions.invoke('gti-test', { body: { action: 'preflight', ...selection } });
       if (error || data?.error) throw new Error(data?.error ?? 'No se pudo verificar');
-      return data as { checks: Check[]; ready: boolean; payload: unknown; totals: { total: number } | null; registers: { id: string; name: string; active: boolean }[]; products: { id: string; code: string; name: string; price: number; tax_rate: number; ready: boolean }[]; register_id: string | null; open_test_id: string | null; unclassified: { code: string; name: string }[] };
+      return data as { checks: Check[]; ready: boolean; payload: unknown; totals: { total: number } | null; registers: { id: string; name: string; active: boolean }[]; products: { id: string; code: string; name: string; price: number; tax_rate: number; ready: boolean; is_test: boolean }[]; register_id: string | null; open_test_id: string | null; unclassified: { code: string; name: string }[] };
     },
     placeholderData: prev => prev,
   });
@@ -88,7 +88,7 @@ export default function GtiTest() {
         {d && d.products.filter(p => p.ready).length === 0 && <p role="status" className="text-sm">Ningún producto tiene CABYS, tarifa y unidad confirmados todavía. Clasifique al menos uno en <Link className="underline" to="/products">Productos</Link>.</p>}
         <ul className="space-y-2">{d?.products.filter(p => p.ready).map(p => <li key={p.id} className="flex items-center gap-3">
           <Checkbox id={`tp-${p.id}`} checked={(qty[p.id] ?? 0) > 0} onCheckedChange={v => setQty({ ...qty, [p.id]: v === true ? 1 : 0 })} />
-          <Label htmlFor={`tp-${p.id}`} className="flex-1">{p.name} · {money(p.price)} + IVA {Number(p.tax_rate)} %</Label>
+          <Label htmlFor={`tp-${p.id}`} className="flex-1">{p.name} · {money(p.price)} + IVA {Number(p.tax_rate)} %{p.is_test && <Badge variant="secondary" className="ml-2">Producto de prueba · no se vende</Badge>}</Label>
           {(qty[p.id] ?? 0) > 0 && <Input aria-label={`Cantidad de ${p.name}`} className="w-24" type="number" min="0.001" max="999" step="0.001" value={qty[p.id]} onChange={e => setQty({ ...qty, [p.id]: Math.min(999, Math.max(0, Math.round((Number(e.target.value) || 0) * 1000) / 1000)) })} />}
         </li>)}</ul>
         {!!d?.unclassified.length && <details className="mt-3"><summary className="text-sm cursor-pointer">{d.unclassified.length} producto(s) sin clasificación fiscal</summary><ul className="text-sm list-disc pl-5 mt-1">{d.unclassified.map(u => <li key={u.code}>{u.code} · {u.name}</li>)}</ul></details>}
@@ -107,7 +107,7 @@ export default function GtiTest() {
         ? <Button disabled={busy || confirm !== CONFIRM} onClick={() => send(d.open_test_id!)}>{busy ? 'Enviando…' : 'Enviar la prueba pendiente'}</Button>
         : <Button disabled={busy || !d?.ready || confirm !== CONFIRM} onClick={() => send()}>{busy ? 'Enviando…' : 'Enviar comprobante de prueba'}</Button>}
       {!d?.ready && <p className="text-sm text-muted-foreground">Bloqueado hasta completar la verificación previa.</p>}
-      {result && <div role="status" className="border rounded p-3 text-sm space-y-1"><p className="font-medium">{result.numero} · {STATUS_LABEL[result.status] ?? result.status}</p><p>{result.reason}</p>{result.consecutivo && <p className="font-mono break-all">Consecutivo GTI: {result.consecutivo}</p>}<Button asChild variant="outline" size="sm"><Link to={`/electronic-documents?detail=${result.comprobante_id}`}>Ver detalle y consultar estado</Link></Button></div>}
+      {result && <div role="status" className="border rounded p-3 text-sm space-y-1"><p className="font-medium">{result.numero} · {STATUS_LABEL[result.status] ?? result.status}</p><p>{result.reason}</p>{result.consecutivo && <p className="font-mono break-all">Consecutivo GTI: {result.consecutivo}</p>}{result.clave && <p className="font-mono break-all">Clave: {result.clave}</p>}{result.gti && <p>Respuesta de GTI: {[result.gti.estado && `estado ${result.gti.estado}`, result.gti.codigo != null && `código ${result.gti.codigo}`, result.gti.detalle, result.gti.error].filter(Boolean).join(' · ') || 'sin detalle'}</p>}{result.saved && <p className="text-muted-foreground">La respuesta completa quedó guardada en el comprobante y en su historial.</p>}<Button asChild variant="outline" size="sm"><Link to={`/electronic-documents?detail=${result.comprobante_id}`}>Ver detalle y consultar estado</Link></Button></div>}
     </CardContent></Card>
 
     <Card><CardHeader><CardTitle>Pruebas anteriores</CardTitle></CardHeader><CardContent>

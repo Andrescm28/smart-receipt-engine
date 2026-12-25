@@ -9,6 +9,8 @@ export interface PreflightProduct {
 }
 export interface PreflightInput {
   secretPresent: boolean;
+  /** True once GTI issued a document for this account from the app; until then the stored password is unproven. */
+  credentialProven?: boolean;
   emisor: { cedula_tipo: string | null; cedula_numero: string | null; razon_social: string | null; correo_electronico: string | null; ambiente: string | null; gti_num_cuenta: string | null; gti_usuario: string | null } | null;
   supermarket: { name: string; active: boolean; gti_sucursal: number | null; codigo_actividad: string | null } | null;
   register: { name: string; active: boolean; gti_terminal: number | null } | null;
@@ -44,9 +46,13 @@ export function evaluatePreflight(i: PreflightInput): PreflightResult {
   add("credencial", "Clave de GTI de pruebas", i.secretPresent, i.secretPresent ? "Guardada como secreto del servidor (no se muestra)" : "Falta guardar GTI_SANDBOX_CLAVE en los secretos del proyecto", "secrets");
   const cuentaOk = !!e?.gti_num_cuenta && /^\d{1,12}$/.test(e.gti_num_cuenta);
   add("cuenta", "Cuenta GTI", cuentaOk, cuentaOk ? `Cuenta ${e!.gti_num_cuenta}` : "Falta el número de cuenta GTI", "/emisor");
-  if (cuentaOk) add("cuenta_pruebas", "Cuenta habilitada en pruebas", false, `Confirme con GTI que la cuenta ${e!.gti_num_cuenta} existe en el ambiente de pruebas: las pruebas anteriores se hicieron con otra cuenta.`, undefined, false);
   const usuarioOk = !!e?.gti_usuario?.trim();
-  add("usuario", "Usuario GTI de pruebas", usuarioOk, usuarioOk ? "Configurado" : "Falta el usuario de GTI del ambiente de pruebas", "/emisor");
+  add("usuario", "Usuario GTI de pruebas", usuarioOk, usuarioOk ? `Usuario ${e!.gti_usuario!.trim()}` : "Falta el usuario de GTI del ambiente de pruebas", "/emisor");
+  if (i.secretPresent && cuentaOk && usuarioOk) {
+    add("clave_validez", "Validez de la clave", !!i.credentialProven, i.credentialProven
+      ? `GTI ya emitió un documento de la cuenta ${e!.gti_num_cuenta} enviado desde la app`
+      : `Todavía sin comprobar: GTI valida la clave de la cuenta ${e!.gti_num_cuenta} y el usuario ${e!.gti_usuario!.trim()} recién en el primer envío. Si la rechaza, la prueba queda con error (no se emite) y hay que actualizar GTI_SANDBOX_CLAVE en los secretos del proyecto.`, undefined, false);
+  }
   const cedOk = !!e && !!e.cedula_numero && new RegExp(e.cedula_tipo === "01" ? "^\\d{9}$" : e.cedula_tipo === "02" ? "^\\d{10}$" : "^$").test(e.cedula_numero);
   const emisorOk = cedOk && !!e?.razon_social?.trim() && !!e?.correo_electronico?.trim();
   add("emisor", "Datos del emisor", emisorOk, emisorOk ? `${e!.razon_social} · ${e!.cedula_numero}` : "Complete identificación, razón social y correo del emisor", "/emisor");

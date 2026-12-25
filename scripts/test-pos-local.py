@@ -127,3 +127,18 @@ sql(f"update comprobantes_electronicos set status='ERROR' where id='{t['comproba
 tcreate('d0000000-0000-4000-8000-000000000003',ok=False)          # unclassified product
 assert json.loads(sql('select public.accounting_summary()',ADMIN))['stats']['total']==int(sql('select count(*) from comprobantes_electronicos where not is_integration_test'))
 print('SQL 10: integration test document is service-only, admin-confirmed, isolated from sales and stock, idempotent and single')
+# --- Test-only product: hidden from the POS, unsellable, flag admin-only, usable in the isolated test with 1 % rice.
+TP='88888888-8888-4888-8888-888888888888'
+sql("insert into cabys_codes(code,description,description_search,tax_rate,source) values('2316100000100','Arroz blanco, fortificado sin ningún ingrediente adicional','',1,'admin_upload') on conflict do nothing")
+sql(f"insert into products(id,code,name,price,tax_rate,stock,cabys_code,tax_code,tax_rate_code,gti_unit_code,is_test) values('{TP}','PRUEBA-ARROZ','PRUEBA GTI arroz',1000,1,0,'2316100000100',1,2,1,true)")
+assert sql(f"select count(*) from pos_products() where id='{TP}'",CASHIER)=='0'
+sql(f"update products set stock=5 where id='{TP}'",ADMIN)
+tp_items=json.dumps([{'product_id':TP,'quantity':1}]); tp_pay=json.dumps([{'method':'cash','amount':1010}])
+sql(f"select public.pos_create_sale('e0000000-0000-4000-8000-000000000001','{tp_items}'::jsonb,'{tp_pay}'::jsonb)",CASHIER,ok=False)
+assert sql(f"select stock from products where id='{TP}'")=='5.000' and sql("select count(*) from invoices where client_request_id='e0000000-0000-4000-8000-000000000001'")=='0'
+sql(f"update products set is_test=false where id='{TP}'",INV,ok=False)
+sql(f"insert into products(code,name,price,tax_rate,stock,is_test) values('X-TEST','x',1,13,0,true)",INV,ok=False)
+tr=json.loads(sql(f"select public.gti_test_create('e0000000-0000-4000-8000-000000000002','{ADMIN}','{REG}','TE','{json.dumps([{'product_id':TP,'quantity':1}])}'::jsonb,NULL)",role='service_role'))
+assert tr['total']==1010.0 and sql(f"select stock from products where id='{TP}'")=='5.000'
+assert sql(f"select fiscal_input->'lines'->0->>'cabys', fiscal_input->'lines'->0->>'taxRateCode', impuesto_total from comprobantes_electronicos where id='{tr['comprobante_id']}'")=='2316100000100|2|10.00'
+print('SQL 11: test-only product is hidden from the POS, cannot be sold, only the admin sets the flag, and the isolated test prices it at 1000 + 1 % = 1010')

@@ -78,6 +78,13 @@
       "when": 1798220991075,
       "tag": "0010_gti_first_test_preparation",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798221542382,
+      "tag": "0011_test_only_products",
+      "breakpoints": true
     }
   ]
 }

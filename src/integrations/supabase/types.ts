@@ -1076,6 +1076,7 @@ export type Database = {
           gti_unit_code: number | null
           id: string
           is_service: boolean
+          is_test: boolean
           min_stock: number
           name: string
           price: number
@@ -1102,6 +1103,7 @@ export type Database = {
           gti_unit_code?: number | null
           id?: string
           is_service?: boolean
+          is_test?: boolean
           min_stock?: number
           name: string
           price: number
@@ -1127,6 +1129,7 @@ export type Database = {
           gti_unit_code?: number | null
           id?: string
           is_service?: boolean
+          is_test?: boolean
           min_stock?: number
           name?: string
           price?: number

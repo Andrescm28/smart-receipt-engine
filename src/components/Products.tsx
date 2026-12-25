@@ -24,7 +24,7 @@ export interface ProductRow {
   stock: number;
   min_stock: number;
   active: boolean;
-  cabys_code: string | null; tax_rate_code: number | null; tax_rate: number; gti_unit_code: number | null; is_service: boolean; fiscal_confirmed_at: string | null;
+  cabys_code: string | null; tax_rate_code: number | null; tax_rate: number; gti_unit_code: number | null; is_service: boolean; fiscal_confirmed_at: string | null; is_test?: boolean;
 }
 
 interface ProductsProps {
@@ -220,6 +220,7 @@ const Products = ({ userRole }: ProductsProps) => {
               <CardContent>
                 <div className="space-y-3">
                   <Badge variant="outline">{p.fiscal_confirmed_at ? `CABYS ${p.cabys_code}` : 'Sin clasificación fiscal'}</Badge>
+                  {p.is_test && <Badge variant="secondary" className="ml-2">Producto de prueba · no aparece en caja ni se vende</Badge>}
                   <div className="flex justify-between"><span className="text-sm text-gray-600">Costo:</span><span className="font-medium text-gray-700">₡{Number(p.cost_price ?? 0).toFixed(2)}</span></div>
                   <div className="flex justify-between"><span className="text-sm text-gray-600">Precio venta:</span><span className="font-semibold text-green-600">₡{Number(p.price).toFixed(2)}</span></div>
                   <div className="flex justify-between"><span className="text-sm text-gray-600">Categoría:</span><Badge variant="secondary">{p.category}</Badge></div>

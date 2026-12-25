@@ -69,3 +69,13 @@ Para repetir pruebas locales: `bun run test --maxWorkers=2` y `nix shell nixpkgs
 - Protocolo: la app usa únicamente el servicio REST JSON `…/AplicacionFEPruebas/ApiCargaFactura/api/Documentos`. El servicio XML/SOAP `…/WSCargaFactura/Pruebas/` no se usa ni se asume equivalente. El REST fue validado antes por el usuario con la cuenta 4423; con la cuenta 102779 no está validado. No se contactó GTI.
 - Verificado: 98 pruebas Vitest, 10 bloques SQL en PostgreSQL local aislado, y navegador/API con admin y cajero (bloqueos de la verificación, envío rechazado, interruptor rechazado, función privada, cajero sin acceso). 0 comprobantes y 0 ventas creados.
 - Hallazgo sin corregir: los 12 productos de demostración tienen precios de ₡0,60 a ₡5,50 (valores de la etapa en dólares) y todos IVA 13 %; al clasificarlos, la tarifa oficial del CABYS puede ser distinta.
+
+## Configuración de la primera prueba (25/12/2026, orden del usuario)
+
+- La primera prueba usa EXCLUSIVAMENTE la cuenta sandbox REST 4423 (ERIC GERARDO VARGAS MOLINA, cédula física 204590239, usuario 204590239), sucursal GTI 3, terminal 1, actividad 4711.1: la combinación ya probada contra `…/ApiCargaFactura/api/Documentos/CargarDocumento`. La cuenta 102779 de Los Juncales NO se usa en pruebas.
+- Se actualizaron las filas existentes (no se duplicó nada): un emisor, «Sucursal 3 — Pruebas» (nombre interno, no oficial), «Caja 1» terminal 1, Cajero Demo asignado. Emisión global apagada.
+- `products.is_test` (migración `0011_test_only_products`): un producto de prueba no sale en `pos_products`, cualquier línea de venta con él se rechaza por disparador, solo el administrador cambia la marca y no cuenta en «Stock bajo».
+- Producto `PRUEBA-ARROZ`: ₡1000 netos, IVA 1 % (tarifa 2), unidad 1, CABYS 2316100000100 (verificado en el catálogo cargado, tarifa 1 %), sin existencias. «Arroz Blanco 1kg» no se tocó: no corresponde inequívocamente al arroz fortificado. Los 12 productos reales siguen sin clasificar.
+- La verificación previa muestra «Validez de la clave» como aviso hasta que GTI emita un documento de esa cuenta: la presencia de `GTI_SANDBOX_CLAVE` no prueba que sea de la cuenta 4423. Un rechazo HTTP 401/403 deja la prueba en ERROR (no UNKNOWN) y permite otra tras actualizar el secreto.
+- Tras el envío, la pantalla resume estado/código/detalle de GTI, consecutivo y clave; la respuesta completa (redactada) queda en el comprobante y su historial.
+- Comprobado sin contactar GTI: verificación previa lista con 1 PRUEBA-ARROZ → total ₡1010; envío sin la palabra exacta rechazado; cajero en Caja 1 sin ver el producto de prueba y sin poder venderlo ni elegir otra caja. 100 Vitest y 11 bloques SQL locales en verde.

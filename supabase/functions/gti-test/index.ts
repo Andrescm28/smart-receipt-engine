@@ -22,13 +22,14 @@ type Sel = { doc_type: "TE" | "FE"; cash_register_id?: string | null; items: { p
 
 async function gather(caller: Caller, sel: Sel) {
   const db = caller.admin;
-  const [em, regs, prods, open] = await Promise.all([
+  const [em, regs, prods, open, issued] = await Promise.all([
     db.from("emisor_config").select("cedula_tipo, cedula_numero, razon_social, correo_electronico, ambiente, gti_num_cuenta, gti_usuario").limit(1).maybeSingle(),
     db.from("cash_registers").select("id, name, active, gti_terminal, supermarket_id, supermarkets(name, active, gti_sucursal, codigo_actividad)").order("name").limit(200),
-    db.from("products").select("id, code, name, price, tax_rate, cabys_code, tax_code, tax_rate_code, gti_unit_code, is_service, fiscal_confirmed_at, active").eq("active", true).order("name").order("id").limit(1000),
+    db.from("products").select("id, code, name, price, tax_rate, cabys_code, tax_code, tax_rate_code, gti_unit_code, is_service, fiscal_confirmed_at, active, is_test").eq("active", true).order("name").order("id").limit(1000),
     db.from("comprobantes_electronicos").select("id, numero_factura_interno, status").eq("is_integration_test", true).in("status", ["PENDING", "PROCESSING", "UNKNOWN"]).limit(1).maybeSingle(),
+    db.from("comprobantes_electronicos").select("gti_num_cuenta").in("status", ["ISSUED", "ACCEPTED", "REJECTED"]).order("created_at", { ascending: false }).limit(1000),
   ]);
-  if (em.error || regs.error || prods.error || open.error) throw new Error("read failed");
+  if (em.error || regs.error || prods.error || open.error || issued.error) throw new Error("read failed");
   const active = (regs.data ?? []).filter((r) => r.active);
   const reg = sel.cash_register_id ? (regs.data ?? []).find((r) => r.id === sel.cash_register_id) ?? null : active.length === 1 ? active[0] : null;
   const sup = reg ? (Array.isArray(reg.supermarkets) ? reg.supermarkets[0] : reg.supermarkets) as { name: string; active: boolean; gti_sucursal: number | null; codigo_actividad: string | null } | null : null;
@@ -36,6 +37,7 @@ async function gather(caller: Caller, sel: Sel) {
   const ready = (p: (typeof all)[number]) => !!p.fiscal_confirmed_at && !!p.cabys_code && p.tax_code != null && p.tax_rate_code != null && p.gti_unit_code != null && !p.is_service;
   const input: PreflightInput = {
     secretPresent: !!Deno.env.get("GTI_SANDBOX_CLAVE"),
+    credentialProven: !!em.data?.gti_num_cuenta && (issued.data ?? []).some((c) => c.gti_num_cuenta === em.data!.gti_num_cuenta),
     emisor: em.data ?? null,
     supermarket: sup,
     register: reg ? { name: reg.name, active: reg.active, gti_terminal: reg.gti_terminal } : null,
@@ -48,13 +50,13 @@ async function gather(caller: Caller, sel: Sel) {
         ? { code: p.code, name: p.name, quantity: it.quantity, price: String(p.price), taxRate: String(p.tax_rate), cabys: p.cabys_code, taxCode: p.tax_code, taxRateCode: p.tax_rate_code, unitCode: p.gti_unit_code, isService: p.is_service, confirmed: !!p.fiscal_confirmed_at, active: true }
         : { code: "?", name: "Producto no disponible", quantity: it.quantity, price: "0", taxRate: "0", cabys: null, taxCode: null, taxRateCode: null, unitCode: null, isService: false, confirmed: false, active: false };
     }),
-    catalog: { total: all.length, unclassified: all.filter((p) => !ready(p)).map((p) => ({ code: p.code, name: p.name })) },
+    catalog: { total: all.filter((p) => !p.is_test).length, unclassified: all.filter((p) => !p.is_test && !ready(p)).map((p) => ({ code: p.code, name: p.name })) },
     openTest: open.data ? { numero: open.data.numero_factura_interno, status: open.data.status } : null,
   };
   return {
     input, registerId: reg?.id ?? null, openTestId: open.data?.id ?? null,
     registers: (regs.data ?? []).map((r) => ({ id: r.id, name: r.name, active: r.active })),
-    products: all.map((p) => ({ id: p.id, code: p.code, name: p.name, price: p.price, tax_rate: p.tax_rate, ready: ready(p) })),
+    products: all.map((p) => ({ id: p.id, code: p.code, name: p.name, price: p.price, tax_rate: p.tax_rate, ready: ready(p), is_test: p.is_test })),
   };
 }
 
@@ -65,7 +67,10 @@ async function emit(caller: Caller, comprobanteId: string) {
   const gate = await gtiGate(caller.admin, comp.gti_num_cuenta, { integrationTest: true });
   if (gate instanceof Response) return gate;
   const result = await runEmission(makeEmitDeps(caller.admin, gate.creds), comp.id, caller.userId);
-  return json({ ok: true, sent: result.sent, comprobante_id: comp.id, numero: comp.numero_factura_interno, status: result.status, consecutivo: result.interpretation?.consecutivo ?? null, reason: result.reason });
+  const it = result.interpretation;
+  // The full (redacted) GTI response is already stored on the document and in its history; this is only the summary shown on screen.
+  return json({ ok: true, sent: result.sent, comprobante_id: comp.id, numero: comp.numero_factura_interno, status: result.status, consecutivo: it?.consecutivo ?? null,
+    clave: it?.claveNumerica ?? null, gti: it ? { estado: it.estado, codigo: it.codigo, detalle: it.detalle, error: it.error, num_carga: it.numCarga } : null, saved: result.sent, reason: result.reason });
 }
 
 Deno.serve(async (req) => {

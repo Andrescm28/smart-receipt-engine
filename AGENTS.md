@@ -8,3 +8,4 @@
 - The GTI payload builder is pure TypeScript with no Deno APIs so Vitest can test it from `src`; do not add fields GTI has not validated.
 - Integration-test documents (`is_integration_test`) are created only by `gti_test_create` from the `gti-test` function after its preflight and typed confirmation; they have no invoice and never move stock, because a test must not look like a sale.
 - A sale's register and branch come from the caller's profile inside `pos_create_sale`; the browser does not send them, because a client-chosen register cannot be trusted.
+- Test-only products (`products.is_test`) are hidden from `pos_products` and rejected by a trigger on `invoice_items`; only admins change the flag, because integration-test fixtures must never be sold.

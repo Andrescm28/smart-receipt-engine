@@ -14,12 +14,12 @@
 - [x] Clave de GTI guardada mediante formulario seguro como `GTI_SANDBOX_CLAVE`; emisión sigue apagada.
 - [x] Catálogo CABYS cargado (cambios hasta 01/06/2026); filtro por grupos oficiales del catálogo.
 - [ ] Clasificar los productos existentes con su código CABYS: espera que el administrador elija el código de cada producto.
-- [x] Emisor verificado guardado (LOS JUNCALES J A SOCIEDAD ANONIMA), una sucursal provisional, «Caja 1» y cajero asignado; emisión apagada.
+- [x] Emisor de pruebas guardado (ERIC GERARDO VARGAS MOLINA, cuenta sandbox 4423, usuario 204590239), «Sucursal 3 — Pruebas» (sucursal 3, actividad 4711.1), «Caja 1» (terminal 1) y cajero asignado; emisión apagada.
 - [x] Pantalla «Prueba GTI» (admin): verificación previa, vista del documento y envío confirmado de un comprobante aislado sin venta ni inventario.
 - [x] Caja/sucursal del cobro derivadas del usuario en el servidor; terminal GTI puede quedar vacía y bloquea la emisión.
-- [ ] Usuario GTI de pruebas y confirmación de que la cuenta 102779 existe en pruebas: espera dato de GTI/usuario.
-- [ ] Número de sucursal GTI, código de actividad económica y terminal GTI de Caja 1: espera datos oficiales del usuario.
-- [ ] Primera prueba en sandbox desde «Prueba GTI»: espera los datos anteriores, un producto clasificado y la confirmación escrita del administrador.
+- [x] Producto de prueba PRUEBA-ARROZ (₡1000 + 1 %, CABYS 2316100000100), marcado como prueba: oculto en caja y no vendible. Verificación previa completa con él (total ₡1010), sin enviar.
+- [ ] Primera prueba en sandbox desde «Prueba GTI»: la hace el administrador a mano escribiendo ENVIAR; ahí se sabrá si `GTI_SANDBOX_CLAVE` corresponde a la cuenta 4423.
+- [ ] Datos de producción de Los Juncales (cuenta 102779: usuario, sucursal, terminal, actividad): espera datos oficiales; no se usan en pruebas.
 
 # Acceso de cajeros por IP
 

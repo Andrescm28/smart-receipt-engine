@@ -33,7 +33,7 @@ interface CartItem extends ProductRow {
 
 const Billing = () => {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const [productLoading,setProductLoading]=useState(true);
   const [productError,setProductError]=useState('');
   const [products, setProducts] = useState<ProductRow[]>([]);
@@ -107,7 +107,7 @@ const Billing = () => {
         p_items: cart.map(i=>({product_id:i.id,quantity:i.quantity,discount_pct:i.discount_pct})),
         p_payments: result.payments, p_document_type: docType,
         p_receptor: docType==='FE'?{tipo_ident:Number(identType),identificacion:ident,nombre:customerName,correo:customerEmail||null}:null,
-        p_cash_register_id: context.data?.cash_register_id ?? null };
+        p_cash_register_id: null };
     }
     try {
       const { data, error } = await supabase.rpc('pos_create_sale', submitted.current);
@@ -137,6 +137,7 @@ const Billing = () => {
           <Badge variant="outline">TEST · {context.data?.emission_enabled ? 'Emisión GTI habilitada' : 'Emisión GTI apagada'}</Badge>
           <p className="text-sm mt-2">{context.data?.supermarket_name ?? 'Sin sucursal'} · {context.data?.cash_register_name ?? 'Sin caja asignada'}</p>
           {!context.data?.emission_enabled && <p className="text-sm">El cobro guarda una venta local. Solo se prepara un comprobante si la caja y los productos están clasificados.</p>}
+          {role==='cashier' && context.data && (!context.data.cash_register_id || !context.data.cash_register_active) && <p role="alert" className="text-sm font-medium text-destructive">No tiene una caja activa asignada. Pida al administrador que le asigne una para poder cobrar.</p>}
           {context.isError && <p role="alert">No se pudo cargar la caja. <Button onClick={()=>context.refetch()}>Reintentar</Button></p>}
         </div>
 
@@ -230,7 +231,7 @@ const Billing = () => {
           </CardContent>
         </Card>
 
-        <PaymentSection total={total} disabled={cart.length === 0 || processing || context.isLoading || context.isError} onConfirmPayment={handlePayment} />
+        <PaymentSection total={total} disabled={cart.length === 0 || processing || context.isLoading || context.isError || (role==='cashier' && (!context.data?.cash_register_id || !context.data?.cash_register_active))} onConfirmPayment={handlePayment} />
 
         {lastPayment && lastInvoice && (
           <Card className="border-green-200 bg-green-50">

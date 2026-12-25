@@ -42,6 +42,7 @@ const Layout = ({ children, userRole, onLogout }: LayoutProps) => {
     { path: '/cabys', label: 'Catálogo CABYS', icon: Package, roles: ['admin'] },
     { path: '/electronic-documents', label: 'Facturación electrónica', icon: Receipt, roles: ['admin', 'accountant'] },
     { path: '/emisor', label: 'Configuración GTI', icon: Receipt, roles: ['admin', 'accountant'] },
+    { path: '/gti-test', label: 'Prueba GTI', icon: CheckSquare, roles: ['admin'] },
   ];
 
   const filteredMenuItems = menuItems.filter((item) => item.roles.includes(userRole));

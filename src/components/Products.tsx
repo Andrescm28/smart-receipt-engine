@@ -42,6 +42,7 @@ const Products = ({ userRole }: ProductsProps) => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(true);
+  const [onlyPending, setOnlyPending] = useState(false);
 
   const units = ['Unidad', 'Kilogramo', 'Libra', 'Litro', 'Paquete'];
 
@@ -61,10 +62,11 @@ const Products = ({ userRole }: ProductsProps) => {
     load();
   }, []);
 
+  const pending = products.filter((p) => !p.fiscal_confirmed_at);
   const filtered = products.filter(
-    (p) =>
+    (p) => (!onlyPending || !p.fiscal_confirmed_at) && (
       p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.code.toLowerCase().includes(searchTerm.toLowerCase())
+      p.code.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
   const handleSave = async () => {
@@ -183,6 +185,15 @@ const Products = ({ userRole }: ProductsProps) => {
           </div>
         </CardContent>
       </Card>
+
+      {!loading && pending.length > 0 && (
+        <Card className="border-amber-300 bg-amber-50"><CardContent className="p-4 space-y-2">
+          <p className="font-semibold">{pending.length} de {products.length} productos sin clasificación fiscal</p>
+          <p className="text-sm">No se pueden incluir en un comprobante electrónico hasta completarla. El sistema no asigna códigos por su cuenta. En cada producto pulse Editar y:</p>
+          <ol className="text-sm list-decimal pl-5"><li>Busque el código CABYS por descripción y elija el que corresponde exactamente al producto.</li><li>Confirme la clasificación de IVA; la tarifa sugerida viene del catálogo oficial y puede ser distinta del 13 % actual, lo que cambia el impuesto al cobrar.</li><li>Confirme la unidad fiscal (unidad, kilogramo o litro). Los productos por libra requieren decidir la unidad con el contador.</li></ol>
+          <Button variant="outline" size="sm" onClick={() => setOnlyPending(!onlyPending)}>{onlyPending ? 'Ver todos los productos' : 'Ver solo los pendientes'}</Button>
+        </CardContent></Card>
+      )}
 
       {loading ? (
         <p className="text-center text-gray-500">Cargando...</p>

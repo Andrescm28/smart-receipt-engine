@@ -14,7 +14,12 @@
 - [x] Clave de GTI guardada mediante formulario seguro como `GTI_SANDBOX_CLAVE`; emisión sigue apagada.
 - [x] Catálogo CABYS cargado (cambios hasta 01/06/2026); filtro por grupos oficiales del catálogo.
 - [ ] Clasificar los productos existentes con su código CABYS: espera que el administrador elija el código de cada producto.
-- [ ] Primera emisión real en sandbox: espera que el usuario encienda la emisión.
+- [x] Emisor verificado guardado (LOS JUNCALES J A SOCIEDAD ANONIMA), una sucursal provisional, «Caja 1» y cajero asignado; emisión apagada.
+- [x] Pantalla «Prueba GTI» (admin): verificación previa, vista del documento y envío confirmado de un comprobante aislado sin venta ni inventario.
+- [x] Caja/sucursal del cobro derivadas del usuario en el servidor; terminal GTI puede quedar vacía y bloquea la emisión.
+- [ ] Usuario GTI de pruebas y confirmación de que la cuenta 102779 existe en pruebas: espera dato de GTI/usuario.
+- [ ] Número de sucursal GTI, código de actividad económica y terminal GTI de Caja 1: espera datos oficiales del usuario.
+- [ ] Primera prueba en sandbox desde «Prueba GTI»: espera los datos anteriores, un producto clasificado y la confirmación escrita del administrador.
 
 # Acceso de cajeros por IP
 

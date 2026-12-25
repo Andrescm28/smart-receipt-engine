@@ -58,3 +58,14 @@ Para repetir pruebas locales: `bun run test --maxWorkers=2` y `nix shell nixpkgs
 - Importación real hecha desde la pantalla como administrador: **2 786 códigos** (frescos 1 010, procesados 1 219, bebidas 48, higiene/limpieza/cuidado personal 182, hogar 256, papel/útiles/libros 69, mascotas 2); tarifas 13 % 1 996, 1 % 763, 2 % 1, 0 % 26; 0 errores. Una segunda importación dejó 2 786 «sin cambios».
 - Muestra de 50 códigos comparada con el servicio oficial de Hacienda: tarifas idénticas.
 - 79 pruebas Vitest en verde. Ningún producto recibió código automáticamente (0 de 12 clasificados).
+
+## Actualización 2026-12-25: preparación de la primera prueba
+
+- Datos guardados (verificados por el usuario en el portal GTI): emisor LOS JUNCALES J A SOCIEDAD ANONIMA, cédula jurídica 3101357375, cuenta GTI 102779, correo, Alajuela/Alajuela/San Isidro, dirección y teléfono. Vacíos a propósito: usuario GTI de pruebas, actividad económica. Emisión apagada.
+- Una sucursal con nombre provisional «Sucursal principal — pendiente confirmación GTI» (sin número de sucursal ni actividad), «Caja 1» activa sin terminal GTI, Cajero Demo asignado a ambas. Los demás usuarios quedan sin caja.
+- `cash_registers.gti_terminal` admite vacío; sin terminal no se prepara comprobante y el interruptor de emisión se rechaza (también sin número de sucursal o actividad).
+- `pos_create_sale`: la caja sale del perfil del usuario; el cajero no puede indicar otra, ni cobrar sin caja activa de su sucursal activa. El navegador ya no envía la caja.
+- «Prueba GTI» (`/gti-test`, solo admin) + función `gti-test`: `preflight` no escribe ni contacta GTI; `send` exige la palabra ENVIAR, verificación completa y crea con `gti_test_create` (solo servidor) un comprobante `SRE-PRB-…` aislado, sin venta ni inventario; una sola prueba sin resolver a la vez; no cuenta en el resumen contable ni admite nota de crédito.
+- Protocolo: la app usa únicamente el servicio REST JSON `…/AplicacionFEPruebas/ApiCargaFactura/api/Documentos`. El servicio XML/SOAP `…/WSCargaFactura/Pruebas/` no se usa ni se asume equivalente. El REST fue validado antes por el usuario con la cuenta 4423; con la cuenta 102779 no está validado. No se contactó GTI.
+- Verificado: 98 pruebas Vitest, 10 bloques SQL en PostgreSQL local aislado, y navegador/API con admin y cajero (bloqueos de la verificación, envío rechazado, interruptor rechazado, función privada, cajero sin acceso). 0 comprobantes y 0 ventas creados.
+- Hallazgo sin corregir: los 12 productos de demostración tienen precios de ₡0,60 a ₡5,50 (valores de la etapa en dólares) y todos IVA 13 %; al clasificarlos, la tarifa oficial del CABYS puede ser distinta.

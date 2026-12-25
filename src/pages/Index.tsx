@@ -16,6 +16,7 @@ import InventoryApprovals from "@/components/InventoryApprovals";
 import AccountantDashboard from "@/components/AccountantDashboard";
 import ElectronicDocuments from '@/components/ElectronicDocuments';
 import CabysCatalog from '@/components/CabysCatalog';
+import GtiTest from '@/components/GtiTest';
 import AccessSecurity from "@/components/AccessSecurity";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -100,7 +101,8 @@ const Index = () => {
         <Route path="/access-security" element={<AccessSecurity />} />
         <Route path="/supermarkets" element={<Supermarkets />} />
         <Route path="/emisor" element={<EmisorConfig />} />
-          <Route path="/electronic-documents" element={<ElectronicDocuments/>}/>
+        <Route path="/gti-test" element={<GtiTest />} />
+        <Route path="/electronic-documents" element={<ElectronicDocuments/>}/>
         <Route path="/inventory-approvals" element={<InventoryApprovals />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

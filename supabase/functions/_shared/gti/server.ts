@@ -29,9 +29,10 @@ export async function authenticate(req: Request): Promise<Caller | Response> {
 export interface GtiGate { creds: GtiCredentials; }
 
 /** GTI is reachable only when the admin enabled emission and the backend secret exists. */
-export async function gtiGate(admin: SupabaseClient, numCuenta?: string | null): Promise<GtiGate | Response> {
+/** `integrationTest` is the one admin-confirmed exception to the emission switch; every other requirement still applies. */
+export async function gtiGate(admin: SupabaseClient, numCuenta?: string | null, opts: { integrationTest?: boolean } = {}): Promise<GtiGate | Response> {
   const { data: cfg } = await admin.from("emisor_config").select("emision_habilitada, gti_num_cuenta, gti_usuario, ambiente").limit(1).maybeSingle();
-  if (!cfg || !cfg.emision_habilitada) return json({ error: "La emisión con GTI está apagada", code: "emission_disabled" }, 409);
+  if (!cfg || (!cfg.emision_habilitada && !opts.integrationTest)) return json({ error: "La emisión con GTI está apagada", code: "emission_disabled" }, 409);
   if (cfg.ambiente !== "sandbox") return json({ error: "Solo se permite el ambiente de pruebas", code: "environment" }, 409);
   const clave = Deno.env.get("GTI_SANDBOX_CLAVE");
   if (!clave) return json({ error: "Falta guardar la clave de GTI como secreto del backend", code: "missing_secret" }, 409);
@@ -49,9 +50,24 @@ export async function writeLog(admin: SupabaseClient, entry: LogEntry) {
 
 export async function loadFiscalInput(admin: SupabaseClient, c: ClaimedComprobante): Promise<FiscalDocumentInput> {
   const { data: comp, error } = await admin.from("comprobantes_electronicos")
-    .select("doc_type, invoice_id, gti_num_cuenta, gti_sucursal, gti_terminal, codigo_actividad, numero_factura_interno, total, receptor_tipo_id, receptor_identificacion, receptor_nombre, receptor_correo, referencia")
+    .select("doc_type, invoice_id, is_integration_test, fiscal_input, gti_num_cuenta, gti_sucursal, gti_terminal, codigo_actividad, numero_factura_interno, total, receptor_tipo_id, receptor_identificacion, receptor_nombre, receptor_correo, referencia")
     .eq("id", c.id).single();
   if (error || !comp) throw new Error("Comprobante no encontrado");
+  const head = {
+    docType: comp.doc_type, numCuenta: String(comp.gti_num_cuenta ?? ""), sucursal: comp.gti_sucursal, terminal: comp.gti_terminal,
+    codigoActividad: comp.codigo_actividad, numeroFactura: comp.numero_factura_interno, expectedTotal: String(comp.total),
+    receptor: comp.doc_type === "TE" ? null : {
+      tipoIdent: Number(comp.receptor_tipo_id), identificacion: comp.receptor_identificacion ?? "",
+      nombre: comp.receptor_nombre ?? "", correo: comp.receptor_correo,
+    },
+  };
+  if (comp.is_integration_test) {
+    // Isolated test document: lines and payment come from its own immutable snapshot, never from a sale.
+    const snap = comp.fiscal_input as { lines?: FiscalDocumentInput["lines"]; payments?: FiscalDocumentInput["payments"] } | null;
+    if (!snap || !Array.isArray(snap.lines) || !Array.isArray(snap.payments)) throw new Error("La prueba no tiene líneas guardadas");
+    return { ...head, lines: snap.lines, payments: snap.payments, referencia: null };
+  }
+  if (!comp.invoice_id) throw new Error("El comprobante no tiene una venta asociada");
   const [{ data: items, error: e1 }, { data: pays, error: e2 }] = await Promise.all([
     admin.from("invoice_items").select("line_number, product_name, quantity, unit_price, discount_amount, discount_code, discount_detail, cabys_code, tax_code, tax_rate_code, tax_rate, gti_unit_code, is_service, id")
       .eq("invoice_id", comp.invoice_id).order("line_number", { ascending: true }).order("id", { ascending: true }),
@@ -59,23 +75,13 @@ export async function loadFiscalInput(admin: SupabaseClient, c: ClaimedComproban
   ]);
   if (e1 || e2) throw new Error("No se pudieron leer las líneas o los pagos");
   return {
-    docType: comp.doc_type,
-    numCuenta: String(comp.gti_num_cuenta ?? ""),
-    sucursal: comp.gti_sucursal,
-    terminal: comp.gti_terminal,
-    codigoActividad: comp.codigo_actividad,
-    numeroFactura: comp.numero_factura_interno,
-    expectedTotal: String(comp.total),
+    ...head,
     lines: (items ?? []).map((i) => ({
       cabys: i.cabys_code, description: i.product_name, quantity: String(i.quantity), unitPrice: String(i.unit_price),
       discountAmount: String(i.discount_amount ?? 0), discountCode: i.discount_code, discountDetail: i.discount_detail,
       taxCode: i.tax_code, taxRateCode: i.tax_rate_code, taxPercent: String(i.tax_rate), unitCode: i.gti_unit_code, isService: i.is_service,
     })),
     payments: (pays ?? []).map((p) => ({ gtiCode: p.gti_code, amount: String(p.amount) })),
-    receptor: comp.doc_type === "TE" ? null : {
-      tipoIdent: Number(comp.receptor_tipo_id), identificacion: comp.receptor_identificacion ?? "",
-      nombre: comp.receptor_nombre ?? "", correo: comp.receptor_correo,
-    },
     referencia: comp.doc_type === "NC" ? comp.referencia : null,
   };
 }

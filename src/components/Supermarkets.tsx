@@ -48,7 +48,7 @@ const Supermarkets = () => {
 
   const save = async () => {
     if (!form.name.trim()) return toast({ title: 'Nombre requerido', variant: 'destructive' });
-    const payload = { name: form.name.trim(), address: form.address || null, phone: form.phone || null, active: form.active, gti_sucursal: form.gti_sucursal?Number(form.gti_sucursal):null, codigo_actividad: form.codigo_actividad||null };
+    const payload = { name: form.name.trim(), address: form.address || null, phone: form.phone || null, active: form.active, gti_sucursal: form.gti_sucursal?Number(form.gti_sucursal):null, codigo_actividad: form.codigo_actividad.trim()||null };
     const { error } = editing
       ? await supabase.from('supermarkets').update(payload).eq('id', editing.id)
       : await supabase.from('supermarkets').insert(payload);
@@ -75,8 +75,8 @@ const Supermarkets = () => {
               <div><Label>Nombre</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
               <div><Label>Dirección</Label><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
               <div><Label>Teléfono</Label><Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
-              <div><Label htmlFor="branch-gti">Número de sucursal GTI</Label><Input id="branch-gti" type="number" min="1" max="999" value={form.gti_sucursal} onChange={e=>setForm({...form,gti_sucursal:e.target.value})}/></div>
-              <div><Label htmlFor="branch-activity">Código de actividad GTI</Label><Input id="branch-activity" value={form.codigo_actividad} onChange={e=>setForm({...form,codigo_actividad:e.target.value})}/></div>
+              <div><Label htmlFor="branch-gti">Número de sucursal GTI (vacío si está pendiente)</Label><Input id="branch-gti" type="number" min="1" max="999" value={form.gti_sucursal} onChange={e=>setForm({...form,gti_sucursal:e.target.value})}/></div>
+              <div><Label htmlFor="branch-activity">Código de actividad económica (vacío si está pendiente)</Label><Input id="branch-activity" value={form.codigo_actividad} onChange={e=>setForm({...form,codigo_actividad:e.target.value})}/></div>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} />
                 Activo
@@ -111,6 +111,7 @@ const Supermarkets = () => {
                     </div>
                     {s.address && <p className="text-sm text-gray-600">{s.address}</p>}
                     {s.phone && <p className="text-sm text-gray-600">{s.phone}</p>}
+                    <p className="text-sm">Sucursal GTI: {s.gti_sucursal ?? 'pendiente'} · Actividad: {s.codigo_actividad || 'pendiente'}</p>
                     <Button size="sm" variant="outline" onClick={() => openEdit(s)}>
                       <Pencil className="h-3 w-3 mr-1" /> Editar
                     </Button>

@@ -227,7 +227,7 @@ export type Database = {
         Row: {
           active: boolean
           created_at: string
-          gti_terminal: number
+          gti_terminal: number | null
           id: string
           name: string
           supermarket_id: string
@@ -237,7 +237,7 @@ export type Database = {
         Insert: {
           active?: boolean
           created_at?: string
-          gti_terminal: number
+          gti_terminal?: number | null
           id?: string
           name: string
           supermarket_id: string
@@ -246,7 +246,7 @@ export type Database = {
         Update: {
           active?: boolean
           created_at?: string
-          gti_terminal?: number
+          gti_terminal?: number | null
           id?: string
           name?: string
           supermarket_id?: string
@@ -341,6 +341,7 @@ export type Database = {
           doc_type: string | null
           estado: string
           fecha_emision: string
+          fiscal_input: Json | null
           gti_codigo: string | null
           gti_detalle: string | null
           gti_error: string | null
@@ -363,6 +364,7 @@ export type Database = {
           impuesto_total: number
           intentos: number
           invoice_id: string | null
+          is_integration_test: boolean
           issued_at: string | null
           lock_token: string | null
           locked_at: string | null
@@ -408,6 +410,7 @@ export type Database = {
           doc_type?: string | null
           estado?: string
           fecha_emision?: string
+          fiscal_input?: Json | null
           gti_codigo?: string | null
           gti_detalle?: string | null
           gti_error?: string | null
@@ -430,6 +433,7 @@ export type Database = {
           impuesto_total?: number
           intentos?: number
           invoice_id?: string | null
+          is_integration_test?: boolean
           issued_at?: string | null
           lock_token?: string | null
           locked_at?: string | null
@@ -474,6 +478,7 @@ export type Database = {
           doc_type?: string | null
           estado?: string
           fecha_emision?: string
+          fiscal_input?: Json | null
           gti_codigo?: string | null
           gti_detalle?: string | null
           gti_error?: string | null
@@ -496,6 +501,7 @@ export type Database = {
           impuesto_total?: number
           intentos?: number
           invoice_id?: string | null
+          is_integration_test?: boolean
           issued_at?: string | null
           lock_token?: string | null
           locked_at?: string | null
@@ -1323,6 +1329,7 @@ export type Database = {
           doc_type: string | null
           estado: string
           fecha_emision: string
+          fiscal_input: Json | null
           gti_codigo: string | null
           gti_detalle: string | null
           gti_error: string | null
@@ -1345,6 +1352,7 @@ export type Database = {
           impuesto_total: number
           intentos: number
           invoice_id: string | null
+          is_integration_test: boolean
           issued_at: string | null
           lock_token: string | null
           locked_at: string | null
@@ -1407,6 +1415,7 @@ export type Database = {
           doc_type: string | null
           estado: string
           fecha_emision: string
+          fiscal_input: Json | null
           gti_codigo: string | null
           gti_detalle: string | null
           gti_error: string | null
@@ -1429,6 +1438,7 @@ export type Database = {
           impuesto_total: number
           intentos: number
           invoice_id: string | null
+          is_integration_test: boolean
           issued_at: string | null
           lock_token: string | null
           locked_at: string | null
@@ -1466,6 +1476,17 @@ export type Database = {
         }
       }
       gti_tarifa_pct: { Args: { _codigo_tarifa: number }; Returns: number }
+      gti_test_create: {
+        Args: {
+          p_actor: string
+          p_cash_register_id: string
+          p_document_type: string
+          p_items: Json
+          p_receptor: Json
+          p_request_id: string
+        }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

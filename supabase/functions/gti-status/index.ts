@@ -24,9 +24,10 @@ Deno.serve(async (req) => {
     const db = caller.admin;
 
     const { data: comp } = await db.from("comprobantes_electronicos")
-      .select("id, status, doc_type, numero_factura_interno, consecutivo_gti, gti_num_cuenta, locked_at").eq("id", id).maybeSingle();
+      .select("id, status, doc_type, numero_factura_interno, consecutivo_gti, gti_num_cuenta, locked_at, is_integration_test").eq("id", id).maybeSingle();
     if (!comp) return json({ error: "Comprobante no encontrado" }, 404);
-    const gate = await gtiGate(db, comp.gti_num_cuenta);
+    // Follow-up queries on an admin-confirmed test document work with the emission switch off.
+    const gate = await gtiGate(db, comp.gti_num_cuenta, { integrationTest: comp.is_integration_test === true });
     if (gate instanceof Response) return gate;
     const started = new Date().toISOString();
 

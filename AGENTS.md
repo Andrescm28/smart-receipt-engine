@@ -6,3 +6,5 @@
 - All GTI calls go through edge functions using `supabase/functions/_shared/gti/`; the base URL is a fixed sandbox allowlist and the password comes only from a backend secret, because credentials must never reach the browser or logs.
 - Fiscal documents change state only through the claim/guard path (`fiscal_claim`, `comprobantes_guard`); an indeterminate GTI result becomes UNKNOWN and is never resent automatically, because GTI duplicates a repeated NumeroFactura.
 - The GTI payload builder is pure TypeScript with no Deno APIs so Vitest can test it from `src`; do not add fields GTI has not validated.
+- Integration-test documents (`is_integration_test`) are created only by `gti_test_create` from the `gti-test` function after its preflight and typed confirmation; they have no invoice and never move stock, because a test must not look like a sale.
+- A sale's register and branch come from the caller's profile inside `pos_create_sale`; the browser does not send them, because a client-chosen register cannot be trusted.

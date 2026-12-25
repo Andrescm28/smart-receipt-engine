@@ -1,19 +1,27 @@
 export interface CabysRow { code: string; description: string; tax_rate: number | null; categories: string[]; rule: string; }
 const norm = (s: unknown) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-// Reviewable rules: narrow groups instead of accepting an entire CABYS section (which includes industry).
-export const CABYS_RULES = [
-  { name: 'Alimentos frescos', pattern: /frutas|hortalizas|legumbres|tuberculos|carnes|pescados|crustaceos|moluscos|huevos/ },
-  { name: 'Alimentos procesados', pattern: /arroz|leche|producto[s]? alimenticio[s]?|productos de molineria|productos lacteos|productos de panaderia|bebidas|azucar|cacao|chocolate|cafe|te |aceites y grasas/ },
-  { name: 'Higiene y limpieza', pattern: /jabones|detergentes|productos de limpieza|preparados de limpieza|desinfectantes|perfumes|cosmeticos|preparaciones de belleza|higiene personal|papel higienico|toallas de papel|panales/ },
-  { name: 'Mascotas', pattern: /alimentos.*(perros|gatos|mascotas)|alimentos preparados para animales|accesorios.*mascotas/ },
-  { name: 'Hogar', pattern: /articulos de mesa|articulos de cocina|utensilios de cocina|articulos domesticos|recipientes.*(alimentos|uso domestico)|escobas|cepillos|esponjas/ },
-  { name: 'Papel, útiles y libros', pattern: /libros.*impresos|cuadernos|lapices|boligrafos|material.*escritura|articulos de papeleria|utiles escolares|papel.*(escritura|impresion)/ },
+// Reviewable rules: each one lists the official CABYS groups (code prefixes) it accepts, taken from the BCCR hierarchy.
+// Anything outside these prefixes is left out; the admin can still add single verified codes.
+export const CABYS_RULES: { name: string; prefixes: string[]; detail: string }[] = [
+  { name: 'Alimentos frescos', detail: 'Cereales, vegetales, frutas, semillas comestibles, raíces, especias y café en grano, legumbres, huevos, miel, pescados y mariscos frescos, sal y hielo',
+    prefixes: ['011','012','013','014','015','016','017','023','0291','0292','0293','0323','042','043','044','045','162','174'] },
+  { name: 'Alimentos procesados', detail: 'Carnes y embutidos, conservas, aceites y margarina, lácteos, molinería, azúcar, panadería, confitería, pastas y otros alimentos',
+    prefixes: ['211','212','213','214','215','216','217','221','222','223','231','232','234','235','236','237','239'] },
+  { name: 'Bebidas', detail: 'Bebidas alcohólicas y no alcohólicas, aguas embotelladas', prefixes: ['241','242','243','244'] },
+  { name: 'Higiene, limpieza y cuidado personal', detail: 'Jabón, detergentes, perfumes y tocador, desodorantes de ambiente, ceras y betunes, papel higiénico y servilletas, toallas sanitarias y pañales, insecticidas y desinfectantes, afeitado y manicura',
+    prefixes: ['3532','3533','32193','32196','34661','34664','42914','42915'] },
+  { name: 'Mascotas', detail: 'Comida para perros y gatos al por menor', prefixes: ['23311'] },
+  { name: 'Hogar', detail: 'Vajilla y utensilios de cocina, cubiertos, cuchillos y tijeras, esponjas, escobas y cepillos, fósforos, velas, encendedores y peines, bolsas, paños, pilas, bombillos y artículos para fiestas',
+    prefixes: ['31912','36940','37193','37221','42912','42913','42916','38993','38994','38998','38999','38991','36410','32152','27120','27190','46410','46510'] },
+  { name: 'Papel, útiles y libros', detail: 'Libros, periódicos y revistas, cuadernos y agendas, bolígrafos y lápices, sobres y papel para escribir',
+    prefixes: ['322','323','324','327','38911','32192','32129'] },
 ];
-const EXCLUDE = /construccion|maquinaria|vehiculos|servicios profesionales|servicios de |industrial|tabaco|medicamentos|farmaceutic/;
-export function cabysRule(description: string, categories: string[]): string | null {
-  const text = norm([description, ...categories.slice(1)].join(' '));
-  if (EXCLUDE.test(text)) return null;
-  return CABYS_RULES.find(r => r.pattern.test(text))?.name ?? null;
+// Seeds for sowing sit inside the food groups but are farm supplies ("excepto para siembra" is the edible one).
+const EXCLUDE_DESC = /(?<!excepto )para siembra/;
+export const CABYS_EXCLUDED_PREFIXES = ['0126', '0143']; // vegetable seeds, cotton seed
+export function cabysRule(code: string, description: string): string | null {
+  if (EXCLUDE_DESC.test(norm(description)) || CABYS_EXCLUDED_PREFIXES.some(p => code.startsWith(p))) return null;
+  return CABYS_RULES.find(r => r.prefixes.some(p => code.startsWith(p)))?.name ?? null;
 }
 /** Reads the catalog's tax cell: "13%", "Exento", a plain number, or an Excel percent cell (0.13). Unknown text gives no rate; an impossible number is undefined. */
 export function parseCabysRate(raw: unknown): number | null | undefined {
@@ -48,7 +56,7 @@ export function previewCabys(matrix: unknown[][]) {
     const description = String(r[descIx] ?? '').trim();
     if (!/^\d{13}$/.test(code) || !description) { errors.push(`Fila ${i+1}: código de 13 dígitos o descripción inválidos`); continue; }
     const categories = catIxs.map(ix => String(r[ix] ?? '').trim()).filter(Boolean);
-    const rule = cabysRule(description, categories);
+    const rule = cabysRule(code, description);
     if (!rule) { excluded++; continue; }
     if (seen.has(code)) { duplicates++; continue; } seen.add(code);
     const rawRate = rateIx < 0 ? null : r[rateIx];

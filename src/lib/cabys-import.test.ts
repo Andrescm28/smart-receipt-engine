@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest';
-import {previewCabys,parseCsv,parseCabysRate} from './cabys-import';
+import {previewCabys,parseCsv,parseCabysRate,CABYS_RULES} from './cabys-import';
 it('keeps only justified retail categories and deduplicates',()=>{const r=previewCabys([['Código','Descripción','IVA'],['2316100000100','Arroz blanco, producto alimenticio',1],['2316100000100','Arroz blanco',1],['1234567890123','Maquinaria industrial',13],['bad','Leche',1]]);expect(r.rows.map(r=>r.code)).toEqual(['2316100000100']);expect(r.excluded).toBe(1);expect(r.duplicates).toBe(1);expect(r.errors).toHaveLength(1);});
 it('preserves zero-leading 13-digit codes',()=>{const r=previewCabys([['Código','Descripción'],['0123456789012','Frutas frescas']]);expect(r.rows[0].code).toBe('0123456789012');});
 it('never invents a missing tax rate',()=>{const r=previewCabys([['Código','Descripción'],['0123456789012','Frutas frescas']]);expect(r.rows[0].tax_rate).toBeNull();});
@@ -15,4 +15,13 @@ it('reads the official BCCR layout: header on the second row, code in Categoría
 });
 it('reads tax cells without inventing rates',()=>{
   expect([parseCabysRate('13%'),parseCabysRate(0.13),parseCabysRate(0.005),parseCabysRate(0.5),parseCabysRate(1),parseCabysRate('Exento'),parseCabysRate('n.a.'),parseCabysRate(250)]).toEqual([13,13,0.5,0.5,1,0,null,undefined]);
+});
+it('filters by official CABYS group, not by words in the description',()=>{
+  const r=previewCabys([['Código','Descripción'],['3532201060000','Detergente en polvo'],['3229200000000','Libro infantil impreso'],['2331100000100','Comida para perros'],['3562000000100','Medicamento con arroz y leche'],['4121000000100','Bandeja de acero para alimentos y bebidas'],['0111100000100','Trigo duro, para siembra (semillas)'],['0111200000100','Trigo duro, excepto para siembra']]);
+  expect(r.rows.map(x=>[x.code,x.rule])).toEqual([['3532201060000','Higiene, limpieza y cuidado personal'],['3229200000000','Papel, útiles y libros'],['2331100000100','Mascotas'],['0111200000100','Alimentos frescos']]);
+  expect(r.excluded).toBe(3);
+});
+it('no group prefix belongs to two rules',()=>{
+  const all=CABYS_RULES.flatMap(r=>r.prefixes);
+  expect(all.filter(p=>all.some(q=>q!==p&&p.startsWith(q)))).toEqual([]);expect(new Set(all).size).toBe(all.length);
 });

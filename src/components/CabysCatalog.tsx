@@ -6,7 +6,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CABYS_RULES, parseCsv, previewCabys } from '@/lib/cabys-import';
+import { CABYS_RULES, CABYS_EXCLUDED_PREFIXES, parseCsv, previewCabys } from '@/lib/cabys-import';
 import readXlsxFile, { readSheetNames } from 'read-excel-file';
 
 // The official workbook has several sheets (changes, school supplies); only the catalog sheet is imported.
@@ -32,7 +32,7 @@ const CabysCatalog = () => {
   const importRows=async()=>{
     if(!preview||!file||!version.trim())return;setBusy(true);let run:string|null=null;
     try{
-      const {data,error}=await supabase.rpc('cabys_import_start',{p_label:version,p_valid_from:date||null,p_source_url:'https://sdd.bccr.fi.cr/es/IndicadoresEconomicos/Inicio/Submenu/1946',p_file_name:file.name,p_rules:{rules:CABYS_RULES.map(r=>r.name)}});
+      const {data,error}=await supabase.rpc('cabys_import_start',{p_label:version,p_valid_from:date||null,p_source_url:'https://sdd.bccr.fi.cr/es/IndicadoresEconomicos/Inicio/Submenu/1946',p_file_name:file.name,p_rules:{rules:CABYS_RULES.map(r=>({name:r.name,prefixes:r.prefixes})),excluded_prefixes:CABYS_EXCLUDED_PREFIXES}});
       if(error)throw error;run=data;
       for(let i=0;i<preview.rows.length;i+=500){const {error:e}=await supabase.rpc('cabys_import_batch',{p_run_id:run,p_rows:preview.rows.slice(i,i+500) as any});if(e)throw e;}
       const {error:e}=await supabase.rpc('cabys_import_finish',{p_run_id:run,p_total_rows:preview.total,p_matched_rows:preview.rows.length,p_errors:preview.errors.slice(0,200),p_failed:false});if(e)throw e;
@@ -44,9 +44,11 @@ const CabysCatalog = () => {
     <p className="text-muted-foreground">Solo el surtido del supermercado. No se asignan códigos automáticamente a los productos.</p>
     {q.isError?<div role="alert">No se pudo cargar el catálogo. <Button onClick={()=>q.refetch()}>Reintentar</Button></div>:<p className="font-semibold">{q.isLoading?'Cargando…':`${q.data?.count} códigos guardados`}</p>}
     <Card><CardHeader><CardTitle>Importar archivo oficial XLSX / CSV</CardTitle></CardHeader><CardContent className="space-y-4">
-      <p>La descarga oficial del BCCR no estuvo disponible. Suba el archivo oficial vigente; todavía no se ha cargado el catálogo.</p>
+      <p>Suba el archivo oficial del BCCR. Volver a importar actualiza los códigos existentes sin duplicarlos ni borrar los demás.</p>
       <a className="underline" href="https://sdd.bccr.fi.cr/es/IndicadoresEconomicos/Inicio/Submenu/1946" target="_blank" rel="noreferrer">Página oficial del BCCR</a>
-      <p className="text-sm">Reglas del subconjunto: {CABYS_RULES.map(r=>r.name).join(' · ')}. Excluye industria, construcción, vehículos, servicios profesionales y medicamentos (estos se agregan puntualmente si corresponden).</p>
+      <details className="text-sm"><summary className="cursor-pointer font-medium">Reglas del subconjunto: grupos oficiales que se importan</summary>
+        <ul className="mt-2 space-y-2">{CABYS_RULES.map(r=><li key={r.name}><span className="font-medium">{r.name}:</span> {r.detail}. <span className="font-mono text-xs text-muted-foreground">Códigos que empiezan con {r.prefixes.join(', ')}</span></li>)}</ul>
+        <p className="mt-2">Quedan fuera las semillas para siembra, tabaco, industria, construcción, maquinaria, vehículos, servicios y medicamentos; un código puntual del surtido se agrega abajo.</p></details>
       <div><Label htmlFor="cabys-file">Archivo oficial (máximo 30 MB)</Label><Input id="cabys-file" type="file" accept=".xlsx,.csv" disabled={busy} onChange={e=>loadFile(e.target.files?.[0])}/></div>
       <div className="grid gap-4 sm:grid-cols-2"><div><Label htmlFor="cabys-version">Versión / nombre del catálogo</Label><Input id="cabys-version" value={version} onChange={e=>setVersion(e.target.value)} placeholder="Versión indicada en el archivo"/></div><div><Label htmlFor="cabys-date">Vigente desde (según archivo oficial)</Label><Input id="cabys-date" type="date" value={date} onChange={e=>setDate(e.target.value)}/></div></div>
       {preview&&<><p>Vista previa: {preview.total} filas · {preview.rows.length} relevantes · {preview.excluded} excluidas · {preview.duplicates} duplicadas · {preview.errors.length} errores</p>

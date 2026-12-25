@@ -50,3 +50,11 @@ Para repetir pruebas locales: `bun run test --maxWorkers=2` y `nix shell nixpkgs
 
 - Navegador: vista previa de un XLSX local simulado con dos hojas, encabezados del formato BCCR, porcentaje Excel y exclusión de vehículos. No se confirmó importación ni se guardaron códigos.
 - Clave `GTI_SANDBOX_CLAVE` guardada mediante formulario seguro; emisión sigue apagada y no se probó contra GTI.
+
+## Actualización 2026-12-25: catálogo CABYS cargado
+
+- Archivo oficial subido por el usuario (`2025-04-01-catalogo-de-bienes-servicios-1.xlsx`, hoja «Catálogo», 20 506 códigos). Su hoja de modificaciones llega hasta el 01/06/2026.
+- El filtro dejó de buscar palabras en las descripciones (incluía metales, vehículos y electricidad) y ahora acepta grupos oficiales por prefijo de código, listados en `CABYS_RULES` de `src/lib/cabys-import.ts` y visibles en la pantalla. Fuera: semillas para siembra, tabaco, industria, construcción, maquinaria, vehículos, servicios y medicamentos.
+- Importación real hecha desde la pantalla como administrador: **2 786 códigos** (frescos 1 010, procesados 1 219, bebidas 48, higiene/limpieza/cuidado personal 182, hogar 256, papel/útiles/libros 69, mascotas 2); tarifas 13 % 1 996, 1 % 763, 2 % 1, 0 % 26; 0 errores. Una segunda importación dejó 2 786 «sin cambios».
+- Muestra de 50 códigos comparada con el servicio oficial de Hacienda: tarifas idénticas.
+- 79 pruebas Vitest en verde. Ningún producto recibió código automáticamente (0 de 12 clasificados).

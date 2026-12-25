@@ -10,9 +10,10 @@
 - [ ] Verificación de una emisión integrada con GTI: no se hará durante el desarrollo; espera autorización explícita del usuario.
 - [ ] XML respuesta Hacienda y códigos/formatos no validados: espera documentación o respuestas reales autorizadas.
 - [x] Importador compatible con hoja Catálogo y columnas Categoría 9 / Descripción (categoría 9); 77 pruebas y vista previa XLSX simulada verificadas, sin guardar códigos.
-- [ ] Prueba de importación del XLSX oficial: espera archivo oficial.
+- [x] Importación del XLSX oficial hecha desde la pantalla del catálogo: 2 786 códigos guardados de 20 506; repetirla no duplicó ninguno.
 - [x] Clave de GTI guardada mediante formulario seguro como `GTI_SANDBOX_CLAVE`; emisión sigue apagada.
-- [ ] Catálogo CABYS oficial: espera el archivo oficial del BCCR si no se logra descargar.
+- [x] Catálogo CABYS cargado (cambios hasta 01/06/2026); filtro por grupos oficiales del catálogo.
+- [ ] Clasificar los productos existentes con su código CABYS: espera que el administrador elija el código de cada producto.
 - [ ] Primera emisión real en sandbox: espera que el usuario encienda la emisión.
 
 # Acceso de cajeros por IP

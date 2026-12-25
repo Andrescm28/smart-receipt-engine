@@ -31,7 +31,7 @@ interface ProductsProps {
   userRole: 'admin' | 'cashier' | 'inventory' | 'accountant';
 }
 
-const emptyForm = { code: '', name: '', price: 0, cost_price: 0, category: '', unit: 'Unidad', stock: 0, min_stock: 0, cabys_code: '', tax_code: 1, tax_rate_code: 0, tax_rate: 13, gti_unit_code: 0, is_service: false };
+const emptyForm = { code: '', name: '', price: 0, cost_price: 0, category: '', unit: 'Unidad', stock: 0, min_stock: 0, cabys_code: '', tax_code: 1, tax_rate_code: 0, tax_rate: 13, gti_unit_code: 0, is_service: false, is_test: false };
 
 const Products = ({ userRole }: ProductsProps) => {
   const { toast } = useToast();
@@ -75,7 +75,9 @@ const Products = ({ userRole }: ProductsProps) => {
       return;
     }
     if (form.cabys_code && (!form.tax_rate_code || !form.gti_unit_code)) return toast({ title: 'Confirme tarifa y unidad GTI', variant: 'destructive' });
-    const payload = { ...form, cabys_code: form.cabys_code || null, tax_rate_code: form.tax_rate_code || null, gti_unit_code: form.gti_unit_code || null };
+    const { is_test, ...fields } = form;
+    // Only the admin may send the test-only mark; the database rejects it from any other role.
+    const payload = { ...fields, ...(userRole === 'admin' ? { is_test } : {}), cabys_code: form.cabys_code || null, tax_rate_code: form.tax_rate_code || null, gti_unit_code: form.gti_unit_code || null };
     if (editingId) {
       const { error } = await supabase.from('products').update(payload).eq('id', editingId);
       if (error) return toast({ title: 'Error', description: error.message, variant: 'destructive' });
@@ -102,7 +104,7 @@ const Products = ({ userRole }: ProductsProps) => {
       unit: p.unit,
       stock: Number(p.stock),
       min_stock: Number(p.min_stock),
-      cabys_code: p.cabys_code ?? '', tax_code: 1, tax_rate_code: p.tax_rate_code ?? 0, tax_rate: Number(p.tax_rate), gti_unit_code: p.gti_unit_code ?? 0, is_service: p.is_service,
+      cabys_code: p.cabys_code ?? '', tax_code: 1, tax_rate_code: p.tax_rate_code ?? 0, tax_rate: Number(p.tax_rate), gti_unit_code: p.gti_unit_code ?? 0, is_service: p.is_service, is_test: !!p.is_test,
     });
     setIsDialogOpen(true);
   };
@@ -168,6 +170,7 @@ const Products = ({ userRole }: ProductsProps) => {
                 <div><Label>Clasificación IVA (confirmar)</Label><Select value={String(form.tax_rate_code)} onValueChange={v=>{const o=TAX_OPTIONS.find(o=>o.code===Number(v));setForm({...form,tax_rate_code:Number(v),tax_rate:o?.rate??form.tax_rate});}}><SelectTrigger aria-label="Clasificación IVA"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="0">Sin clasificar</SelectItem>{TAX_OPTIONS.map(o=><SelectItem key={o.code} value={String(o.code)}>{o.label}</SelectItem>)}</SelectContent></Select></div>
                 <div><Label>Unidad fiscal GTI (confirmar)</Label><Select value={String(form.gti_unit_code)} onValueChange={v=>setForm({...form,gti_unit_code:Number(v)})}><SelectTrigger aria-label="Unidad fiscal GTI"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="0">Sin definir</SelectItem><SelectItem value="1">Unidad (1)</SelectItem><SelectItem value="2">Kilogramo (2)</SelectItem><SelectItem value="5">Litro (5)</SelectItem><SelectItem value="100">Otros servicios (100, no validado)</SelectItem></SelectContent></Select><p className="text-xs">Libra: no se convierte automáticamente; defina la unidad fiscal con el administrador.</p></div>
                 <div className="flex gap-2 items-center"><Checkbox id="product-service" checked={form.is_service} onCheckedChange={v=>setForm({...form,is_service:v===true})}/><Label htmlFor="product-service">Servicio (emisión no validada)</Label></div>
+                {userRole === 'admin' && <div className="flex gap-2 items-center"><Checkbox id="product-test" checked={form.is_test} onCheckedChange={v=>setForm({...form,is_test:v===true})}/><Label htmlFor="product-test">Producto de prueba (no aparece en caja ni se vende)</Label></div>}
                 <div><Label>Stock</Label><Input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: parseFloat(e.target.value) || 0 })} /></div>
                 <div><Label>Stock mínimo</Label><Input type="number" value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: parseFloat(e.target.value) || 0 })} /></div>
                 <Button onClick={handleSave} className="w-full">{editingId ? 'Actualizar' : 'Crear'}</Button>

@@ -29,6 +29,8 @@ for f in "$ROOT"/supabase/migrations/*.sql "$ROOT"/drizzle/migrations/*.sql; do
   sed -E 's/REFERENCES auth\.users\(id\)( ON DELETE (CASCADE|SET NULL|RESTRICT))?//Ig' "$f" > "$WORK/migration.sql"
   psql_local -q -f "$WORK/migration.sql" >/dev/null 2>"$WORK/migration.log" || { cat "$WORK/migration.log"; exit 1; }
 done
+# Optional: a not-yet-applied migration can be rehearsed here before it reaches Cloud.
+if [ -n "${POS_TEST_EXTRA_SQL:-}" ]; then psql_local -q -f "$POS_TEST_EXTRA_SQL" >/dev/null; fi
 psql_local -q -f "$ROOT/scripts/pos-local-fixtures.sql" >/dev/null
 export POS_TEST_SOCKET="$SOCK"
 python3 "$ROOT/scripts/test-pos-local.py"

@@ -75,3 +75,55 @@ assert y['comprobante_id']==z['comprobante_id'] and z['duplicate']
 assert sql(f"select stock from products where id='{PRODUCT}'")=='19.000'
 assert sql(f"select referencia->>'FechaRef' from comprobantes_electronicos where id='{y['comprobante_id']}'")=='2026-12-24T09:30:00'
 print('SQL 7: credit note requires original XML date and returns inventory only once')
+
+# --- Register/branch context is derived on the server; cashier cannot choose or bypass it.
+OTHER='66666666-6666-4666-8666-666666666667'
+sql(f"insert into cash_registers(id,supermarket_id,name,gti_terminal) values('{OTHER}','55555555-5555-4555-8555-555555555555','Other register',NULL)")
+def sale_reg(rid,reg,user=CASHIER,ok=True):
+    return sql(f"select public.pos_create_sale('{rid}','{items}'::jsonb,'{pay}'::jsonb,'TE',NULL,'{reg}');",user,ok=ok)
+sale_reg('c0000000-0000-4000-8000-000000000001',OTHER,ok=False)
+sql("update cash_registers set active=false where id='66666666-6666-4666-8666-666666666666'")
+sql(f"select public.pos_create_sale('c0000000-0000-4000-8000-000000000002','{items}'::jsonb,'{pay}'::jsonb);",CASHIER,ok=False)
+sql("update cash_registers set active=true where id='66666666-6666-4666-8666-666666666666'")
+sql("update supermarkets set active=false")
+sql(f"select public.pos_create_sale('c0000000-0000-4000-8000-000000000003','{items}'::jsonb,'{pay}'::jsonb);",CASHIER,ok=False)
+sql("update supermarkets set active=true")
+sql(f"update profiles set cash_register_id=NULL where id='{CASHIER}'")
+sql(f"select public.pos_create_sale('c0000000-0000-4000-8000-000000000004','{items}'::jsonb,'{pay}'::jsonb);",CASHIER,ok=False)
+sql(f"update profiles set cash_register_id='{OTHER}' where id='{CASHIER}'",ADMIN)
+before=sql('select count(*) from comprobantes_electronicos')
+r=json.loads(sql(f"select public.pos_create_sale('c0000000-0000-4000-8000-000000000005','{items}'::jsonb,'{pay}'::jsonb);",CASHIER))
+assert r['comprobante_id'] is None and sql('select count(*) from comprobantes_electronicos')==before
+ctx=json.loads(sql('select public.pos_context()',CASHIER)); assert 'terminal' in ctx['missing'] and ctx['cash_register_id']==OTHER
+sql(f"update profiles set cash_register_id='66666666-6666-4666-8666-666666666666' where id='{CASHIER}'",CASHIER,ok=False)
+assert sql('select count(*) from invoices where client_request_id::text like \'c0000000%\'')=='1'
+print('SQL 8: cashier cannot pick another register or sell without an active assigned one; register without terminal prepares no fiscal document')
+# --- The emission switch refuses an incomplete setup.
+sql("update supermarkets set gti_sucursal=NULL")
+sql("update emisor_config set emision_habilitada=true",ok=False)
+sql("update supermarkets set gti_sucursal=3")
+sql("update cash_registers set gti_terminal=NULL")
+sql("update emisor_config set emision_habilitada=true",ok=False)
+print('SQL 9: emission cannot be enabled without branch number, activity and terminal')
+# --- Isolated integration test document: service-only, admin actor, fail-closed, no sale and no stock.
+REG='66666666-6666-4666-8666-666666666666'
+titems=json.dumps([{'product_id':PRODUCT,'quantity':2}])
+def tcreate(rid,actor=ADMIN,role='service_role',ok=True,reg=REG):
+    return sql(f"select public.gti_test_create('{rid}','{actor}','{reg}','TE','{titems}'::jsonb,NULL)",role=role,ok=ok)
+tcreate('d0000000-0000-4000-8000-000000000001',ok=False)          # terminal missing
+sql(f"update cash_registers set gti_terminal=1 where id='{REG}'")
+sql(f"select public.gti_test_create('d0000000-0000-4000-8000-000000000001','{ADMIN}','{REG}','TE','{titems}'::jsonb,NULL)",ADMIN,ok=False)  # signed-in users cannot call it
+tcreate('d0000000-0000-4000-8000-000000000001',actor=CASHIER,ok=False)
+stock=sql(f"select stock from products where id='{PRODUCT}'"); inv=sql('select count(*) from invoices'); mov=sql('select count(*) from inventory_movements')
+t=json.loads(tcreate('d0000000-0000-4000-8000-000000000001')); t2=json.loads(tcreate('d0000000-0000-4000-8000-000000000001'))
+assert t['comprobante_id']==t2['comprobante_id'] and t2['duplicate'] and t['total']==339.0
+assert sql(f"select stock from products where id='{PRODUCT}'")==stock and sql('select count(*) from invoices')==inv and sql('select count(*) from inventory_movements')==mov
+assert sql(f"select invoice_id is null and is_integration_test and numero_factura_interno like 'SRE-PRB-TE-%' and gti_terminal=1 from comprobantes_electronicos where id='{t['comprobante_id']}'")=='t'
+tcreate('d0000000-0000-4000-8000-000000000002',ok=False)          # one unresolved test at a time
+sql(f"update comprobantes_electronicos set fiscal_input='{{}}' where id='{t['comprobante_id']}'",ok=False)
+sql(f"update products set cabys_code=NULL where id='{PRODUCT}'",ADMIN)
+assert sql(f"select count(*) from fiscal_claim('{t['comprobante_id']}','{ADMIN}')",role='service_role')=='1'
+sql(f"update comprobantes_electronicos set status='ERROR' where id='{t['comprobante_id']}'")
+tcreate('d0000000-0000-4000-8000-000000000003',ok=False)          # unclassified product
+assert json.loads(sql('select public.accounting_summary()',ADMIN))['stats']['total']==int(sql('select count(*) from comprobantes_electronicos where not is_integration_test'))
+print('SQL 10: integration test document is service-only, admin-confirmed, isolated from sales and stock, idempotent and single')

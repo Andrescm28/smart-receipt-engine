@@ -129,7 +129,12 @@ assert json.loads(sql('select public.accounting_summary()',ADMIN))['stats']['tot
 print('SQL 10: integration test document is service-only, admin-confirmed, isolated from sales and stock, idempotent and single')
 # --- Test-only product: hidden from the POS, unsellable, flag admin-only, usable in the isolated test with 1 % rice.
 TP='88888888-8888-4888-8888-888888888888'
-sql("insert into cabys_codes(code,description,description_search,tax_rate,source) values('2316100000100','Arroz blanco, fortificado sin ningún ingrediente adicional','',1,'admin_upload') on conflict do nothing")
+# The catalogue now says 1 %: the already classified fixture product follows it, and the sale made at 13 % keeps its snapshot.
+sql(f"update products set cabys_code='2316100000100' where id='{PRODUCT}'",ADMIN)
+sql("update cabys_codes set tax_rate=1,tax_raw='0.01',description='Arroz blanco, fortificado sin ningún ingrediente adicional' where code='2316100000100'")
+assert sql(f"select tax_rate,tax_rate_code,fiscal_confirmed_at is not null from products where id='{PRODUCT}'")=='1.00|2|t'
+assert sql(f"select tax_rate,tax_rate_code,tax_amount from invoice_items where invoice_id='{x['invoice_id']}'")=='13.00|8|18.53'
+assert sql(f"select tax_rate_before,tax_rate_after,reason from product_tax_changes where product_id='{PRODUCT}' order by created_at desc limit 1")=='13.00|1.00|Cambio de tarifa en el catálogo CABYS'
 sql(f"insert into products(id,code,name,price,tax_rate,stock,cabys_code,tax_code,tax_rate_code,gti_unit_code,is_test) values('{TP}','PRUEBA-ARROZ','PRUEBA GTI arroz',1000,1,0,'2316100000100',1,2,1,true)")
 assert sql(f"select count(*) from pos_products() where id='{TP}'",CASHIER)=='0'
 sql(f"update products set stock=5 where id='{TP}'",ADMIN)
@@ -142,3 +147,71 @@ tr=json.loads(sql(f"select public.gti_test_create('e0000000-0000-4000-8000-00000
 assert tr['total']==1010.0 and sql(f"select stock from products where id='{TP}'")=='5.000'
 assert sql(f"select fiscal_input->'lines'->0->>'cabys', fiscal_input->'lines'->0->>'taxRateCode', impuesto_total from comprobantes_electronicos where id='{tr['comprobante_id']}'")=='2316100000100|2|10.00'
 print('SQL 11: test-only product is hidden from the POS, cannot be sold, only the admin sets the flag, and the isolated test prices it at 1000 + 1 % = 1010')
+
+# --- CABYS is the only source of a product's VAT: client values are replaced, catalogue changes propagate, history is kept.
+def err(text,user=None,role='authenticated'):
+    prefix=f"set role {role};set request.jwt.claim.sub='{user}';" if user else ''
+    p=subprocess.run(['psql','-X','-q','-t','-A','-v','ON_ERROR_STOP=1','-h',SOCKET,'-p','55439','-U','pos_test','-d','postgres','-c',prefix+text],capture_output=True,text=True)
+    assert p.returncode, 'Expected rejection'
+    return p.stderr
+sql("insert into cabys_codes(code,description,description_search,tax_rate,tax_raw,source) values('2211001030000','Leche','',1,'0.01','admin_upload'),('2449001000000','Gaseosa','',13,'0.13','admin_upload'),('3221000000000','Libros','',0,'Exento','admin_upload'),('9999999999999','Cero sin explicar','',0,NULL,'hacienda_api'),('8888888888888','Tarifa rara','',7,'0.07','admin_upload'),('7777777777777','Retirado','',13,'0.13','admin_upload')")
+sql("update cabys_codes set active=false where code='7777777777777'")
+P2='12121212-1212-4212-8212-121212121212'
+# Inventory user tries to force 0 % / code 10 and a confirmation stamp on a 1 % code.
+sql(f"insert into products(id,code,name,price,stock,cabys_code,tax_rate,tax_code,tax_rate_code,gti_unit_code,fiscal_confirmed_at) values('{P2}','P2','Leche fixture',1000,10,'2211001030000',0,1,10,1,'2000-01-01')",INV)
+assert sql(f"select tax_rate,tax_code,tax_rate_code,fiscal_confirmed_at>'2020-01-01',fiscal_confirmed_by from products where id='{P2}'")==f'1.00|1|2|t|{INV}'
+sql(f"update products set tax_rate=13,tax_rate_code=8,tax_code=NULL where id='{P2}'",INV)
+assert sql(f"select tax_rate,tax_code,tax_rate_code from products where id='{P2}'")=='1.00|1|2'
+assert sql(f"select count(*) from product_tax_changes where product_id='{P2}'")=='1'
+# No code: general 13 %, never confirmed, whatever the client sends.
+sql("insert into products(code,name,price,stock,tax_rate,tax_code,tax_rate_code,gti_unit_code) values('P3','Sin código',10,1,0,1,10,1)",INV)
+assert sql("select tax_rate,tax_code is null,tax_rate_code is null,fiscal_confirmed_at is null from products where code='P3'")=='13.00|t|t|t'
+# The cashier has no write path to products at all.
+sql(f"update products set tax_rate=0,cabys_code='3221000000000' where id='{P2}'",CASHIER)
+assert sql(f"select tax_rate,cabys_code from products where id='{P2}'")=='1.00|2211001030000'
+# A tampered sale payload cannot carry a rate: the line is taxed with the catalogue rate.
+tam=json.dumps([{'product_id':P2,'quantity':1,'discount_pct':0,'tax_rate':0,'tax_rate_code':10,'price':1}])
+r=json.loads(sql(f"select public.pos_create_sale('f0000000-0000-4000-8000-000000000001','{tam}'::jsonb,'{json.dumps([{'method':'cash','amount':1010}])}'::jsonb)",CASHIER))
+assert r['tax_total']==10 and r['total']==1010
+assert sql(f"select tax_rate,tax_rate_code,tax_amount,unit_price from invoice_items where invoice_id='{r['invoice_id']}'")=='1.00|2|10.00|1000.00'
+sql(f"select public.pos_create_sale('f0000000-0000-4000-8000-000000000002','{tam}'::jsonb,'{json.dumps([{'method':'cash','amount':1000}])}'::jsonb)",CASHIER,ok=False)
+# Changing the code recalculates; the earlier line keeps 1 %.
+sql(f"update products set cabys_code='2449001000000' where id='{P2}'",ADMIN)
+assert sql(f"select tax_rate,tax_rate_code from products where id='{P2}'")=='13.00|8'
+assert sql(f"select tax_rate from invoice_items where invoice_id='{r['invoice_id']}'")=='1.00'
+# Exento named by the catalogue -> code 10; an unexplained 0 or an unmapped rate has no code and blocks emission.
+sql(f"update products set cabys_code='3221000000000' where id='{P2}'",ADMIN)
+assert sql(f"select tax_rate,tax_rate_code,fiscal_confirmed_at is not null from products where id='{P2}'")=='0.00|10|t'
+sql(f"update products set cabys_code='9999999999999' where id='{P2}'",ADMIN)
+assert sql(f"select tax_rate,tax_rate_code is null,fiscal_confirmed_at is null from products where id='{P2}'")=='0.00|t|t'
+assert sql(f"select fiscal_ready from pos_products() where id='{P2}'",CASHIER)=='f'
+sql(f"select count(*) from fiscal_claim('{tr['comprobante_id']}','{ADMIN}')",role='service_role'); sql(f"update comprobantes_electronicos set status='ERROR' where id='{tr['comprobante_id']}'")
+assert 'clasificación fiscal' in err(f"select public.gti_test_create('f0000000-0000-4000-8000-000000000003','{ADMIN}','{REG}','TE','{json.dumps([{'product_id':P2,'quantity':1}])}'::jsonb,NULL)",role='service_role')
+sql(f"update products set cabys_code='8888888888888' where id='{P2}'",ADMIN)
+assert sql(f"select tax_rate,tax_rate_code is null from products where id='{P2}'")=='7.00|t'
+assert 'no está vigente' in err(f"update products set cabys_code='7777777777777' where id='{P2}'",ADMIN)
+assert 'cabys' in err(f"update products set cabys_code='1111111111111' where id='{P2}'",ADMIN).lower()
+# The catalogue changes a rate or retires a code: products follow in the same statement, with history; price and stock stay.
+sql(f"update products set cabys_code='2211001030000' where id='{P2}'",ADMIN)
+before=sql(f"select price,stock from products where id='{P2}'")
+sql("update cabys_codes set tax_rate=2,tax_raw='0.02' where code='2211001030000'")
+assert sql(f"select tax_rate,tax_rate_code,fiscal_confirmed_at is not null from products where id='{P2}'")=='2.00|3|t' and sql(f"select price,stock from products where id='{P2}'")==before
+sql("update cabys_codes set active=false where code='2211001030000'")
+assert sql(f"select tax_rate_code is null,fiscal_confirmed_at is null,cabys_code from products where id='{P2}'")=='t|t|2211001030000'
+assert sql(f"select reason from product_tax_changes where product_id='{P2}' order by created_at desc limit 1")=='El código CABYS dejó de estar vigente en el catálogo'
+sql("update cabys_codes set active=true where code='2211001030000'")
+assert sql(f"select tax_rate_code from products where id='{P2}'")=='3'
+assert sql(f"select tax_rate from invoice_items where invoice_id='{r['invoice_id']}'")=='1.00'
+n=sql(f"select count(*) from product_tax_changes where product_id='{P2}'"); assert int(n)>=9
+assert 'no se puede modificar' in err("delete from product_tax_changes")
+sql(f"insert into product_tax_changes(product_id,reason) values('{P2}','x')",ADMIN,ok=False)
+assert sql('select count(*) from product_tax_changes',CASHIER)=='0'
+# The import keeps the original cell and a re-import changes nothing.
+run=sql("select public.cabys_import_start('Local v2',NULL,NULL,'f.xlsx','{}'::jsonb)",ADMIN)
+rows_=json.dumps([{'code':'3222000000100','description':'Diccionarios','tax_rate':0,'tax_raw':'Exento','categories':[]},{'code':'2211001030000','description':'Leche','tax_rate':1,'tax_raw':'0.01','categories':[]}])
+assert json.loads(sql(f"select public.cabys_import_batch('{run}','{rows_}'::jsonb)",ADMIN))=={'inserted':1,'updated':1,'unchanged':0,'rejected':0}
+assert json.loads(sql(f"select public.cabys_import_batch('{run}','{rows_}'::jsonb)",ADMIN))['unchanged']==2
+assert sql("select public.cabys_tarifa_code(tax_rate,tax_raw) from cabys_codes where code='3222000000100'")=='10' and sql(f"select tax_rate,tax_rate_code from products where id='{P2}'")=='1.00|2'
+assert sql("select tax_rate_code from cabys_search_fiscal('3221000000000')",INV)=='10' and sql("select tax_rate_code is null from cabys_search_fiscal('9999999999999')",INV)=='t'
+assert sql("select string_agg(public.cabys_tarifa_code(r,'x')::text,',') from unnest(array[1,2,4,13,0.5]) r")=='2,3,4,8,9'
+print('SQL 12: product VAT comes only from CABYS; forced rates are replaced, tampered sale payload is ignored, unexplained 0 % blocks emission, catalogue changes propagate with history and old lines keep their rate')

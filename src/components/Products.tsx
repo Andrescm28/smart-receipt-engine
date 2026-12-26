@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { Search, Plus, Edit, Trash2 } from 'lucide-react';
 import CabysPicker from '@/components/CabysPicker';
-import { TAX_OPTIONS } from '@/lib/fiscal-ui';
+import { taxLabel } from '@/lib/fiscal-ui';
 import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -25,13 +25,17 @@ export interface ProductRow {
   min_stock: number;
   active: boolean;
   cabys_code: string | null; tax_rate_code: number | null; tax_rate: number; gti_unit_code: number | null; is_service: boolean; fiscal_confirmed_at: string | null; is_test?: boolean;
+  cabys?: { description: string; active: boolean } | null;
 }
+interface CabysInfo { code: string; description: string; tax_rate: number | null; tax_rate_code: number | null; }
+// Suggested fiscal unit for the product's sales unit; the user can change it. Libra has no validated GTI unit.
+const UNIT_HINT: Record<string, number> = { Unidad: 1, Paquete: 1, Kilogramo: 2, Litro: 5 };
 
 interface ProductsProps {
   userRole: 'admin' | 'cashier' | 'inventory' | 'accountant';
 }
 
-const emptyForm = { code: '', name: '', price: 0, cost_price: 0, category: '', unit: 'Unidad', stock: 0, min_stock: 0, cabys_code: '', tax_code: 1, tax_rate_code: 0, tax_rate: 13, gti_unit_code: 0, is_service: false, is_test: false };
+const emptyForm = { code: '', name: '', price: 0, cost_price: 0, category: '', unit: 'Unidad', stock: 0, min_stock: 0, cabys_code: '', gti_unit_code: 0, is_service: false, is_test: false };
 
 const Products = ({ userRole }: ProductsProps) => {
   const { toast } = useToast();
@@ -43,13 +47,14 @@ const Products = ({ userRole }: ProductsProps) => {
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(true);
   const [onlyPending, setOnlyPending] = useState(false);
+  const [cabysInfo, setCabysInfo] = useState<CabysInfo | null>(null);
 
   const units = ['Unidad', 'Kilogramo', 'Libra', 'Litro', 'Paquete'];
 
   const load = async () => {
     setLoading(true);
     const [{ data: prods, error: pErr }, { data: cats }] = await Promise.all([
-      supabase.from('products').select('*').order('name'),
+      supabase.from('products').select('*, cabys:cabys_codes(description, active)').order('name'),
       supabase.from('categories').select('name').order('name'),
     ]);
     if (pErr) toast({ title: 'Error', description: pErr.message, variant: 'destructive' });
@@ -74,18 +79,19 @@ const Products = ({ userRole }: ProductsProps) => {
       toast({ title: 'Error', description: 'Completa todos los campos', variant: 'destructive' });
       return;
     }
-    if (form.cabys_code && (!form.tax_rate_code || !form.gti_unit_code)) return toast({ title: 'Confirme tarifa y unidad GTI', variant: 'destructive' });
     const { is_test, ...fields } = form;
     // Only the admin may send the test-only mark; the database rejects it from any other role.
-    const payload = { ...fields, ...(userRole === 'admin' ? { is_test } : {}), cabys_code: form.cabys_code || null, tax_rate_code: form.tax_rate_code || null, gti_unit_code: form.gti_unit_code || null };
+    // No tax field is sent: the server derives rate, tax code and GTI rate code from the CABYS code.
+    const payload = { ...fields, ...(userRole === 'admin' ? { is_test } : {}), cabys_code: form.cabys_code || null, gti_unit_code: form.gti_unit_code || null };
+    const pendingUnit = !!form.cabys_code && !form.gti_unit_code;
     if (editingId) {
       const { error } = await supabase.from('products').update(payload).eq('id', editingId);
       if (error) return toast({ title: 'Error', description: error.message, variant: 'destructive' });
-      toast({ title: 'Producto actualizado' });
+      toast({ title: 'Producto actualizado', description: pendingUnit ? 'Falta la unidad fiscal: el producto aún no puede ir en un comprobante electrónico.' : undefined });
     } else {
       const { error } = await supabase.from('products').insert(payload);
       if (error) return toast({ title: 'Error', description: error.message, variant: 'destructive' });
-      toast({ title: 'Producto creado' });
+      toast({ title: 'Producto creado', description: pendingUnit ? 'Falta la unidad fiscal: el producto aún no puede ir en un comprobante electrónico.' : undefined });
     }
     setIsDialogOpen(false);
     setEditingId(null);
@@ -104,8 +110,9 @@ const Products = ({ userRole }: ProductsProps) => {
       unit: p.unit,
       stock: Number(p.stock),
       min_stock: Number(p.min_stock),
-      cabys_code: p.cabys_code ?? '', tax_code: 1, tax_rate_code: p.tax_rate_code ?? 0, tax_rate: Number(p.tax_rate), gti_unit_code: p.gti_unit_code ?? 0, is_service: p.is_service, is_test: !!p.is_test,
+      cabys_code: p.cabys_code ?? '', gti_unit_code: p.gti_unit_code ?? 0, is_service: p.is_service, is_test: !!p.is_test,
     });
+    setCabysInfo(p.cabys_code ? { code: p.cabys_code, description: p.cabys?.description ?? '', tax_rate: p.cabys?.active === false ? null : Number(p.tax_rate), tax_rate_code: p.tax_rate_code } : null);
     setIsDialogOpen(true);
   };
 
@@ -119,6 +126,7 @@ const Products = ({ userRole }: ProductsProps) => {
   const openNew = () => {
     setEditingId(null);
     setForm(emptyForm);
+    setCabysInfo(null);
     setIsDialogOpen(true);
   };
 
@@ -166,9 +174,21 @@ const Products = ({ userRole }: ProductsProps) => {
                   </Select>
                 </div>
                 <p className="text-xs text-muted-foreground">El precio de venta es neto antes de IVA. El impuesto se agrega al cobrar.</p>
-                <CabysPicker value={form.cabys_code} onSelect={r => { const option = TAX_OPTIONS.find(o=>o.rate === Number(r.tax_rate)); setForm({...form,cabys_code:r.code,tax_rate_code:0,tax_rate:r.tax_rate==null?form.tax_rate:Number(r.tax_rate)}); toast({title: 'CABYS seleccionado', description: option ? `Tarifa sugerida: ${option.label}. Selecciónela para confirmar.` : 'Revise y confirme la tarifa.'}); }}/>
-                <div><Label>Clasificación IVA (confirmar)</Label><Select value={String(form.tax_rate_code)} onValueChange={v=>{const o=TAX_OPTIONS.find(o=>o.code===Number(v));setForm({...form,tax_rate_code:Number(v),tax_rate:o?.rate??form.tax_rate});}}><SelectTrigger aria-label="Clasificación IVA"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="0">Sin clasificar</SelectItem>{TAX_OPTIONS.map(o=><SelectItem key={o.code} value={String(o.code)}>{o.label}</SelectItem>)}</SelectContent></Select></div>
-                <div><Label>Unidad fiscal GTI (confirmar)</Label><Select value={String(form.gti_unit_code)} onValueChange={v=>setForm({...form,gti_unit_code:Number(v)})}><SelectTrigger aria-label="Unidad fiscal GTI"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="0">Sin definir</SelectItem><SelectItem value="1">Unidad (1)</SelectItem><SelectItem value="2">Kilogramo (2)</SelectItem><SelectItem value="5">Litro (5)</SelectItem><SelectItem value="100">Otros servicios (100, no validado)</SelectItem></SelectContent></Select><p className="text-xs">Libra: no se convierte automáticamente; defina la unidad fiscal con el administrador.</p></div>
+                <CabysPicker key={editingId ?? 'new'} value={form.cabys_code} onSelect={r => { setCabysInfo(r); setForm(f => ({ ...f, cabys_code: r.code, gti_unit_code: f.gti_unit_code || UNIT_HINT[f.unit] || 0 })); }} />
+                <div className="rounded-md border bg-muted/40 p-3 text-sm space-y-1" role="group" aria-label="Impuesto según CABYS">
+                  <p className="font-medium">Impuesto según el catálogo CABYS (no se digita)</p>
+                  {cabysInfo ? <>
+                    <p><span className="font-mono">{cabysInfo.code}</span> — {cabysInfo.description}</p>
+                    <dl className="grid grid-cols-3 gap-2">
+                      <div><dt className="text-xs text-muted-foreground">IVA</dt><dd className="font-semibold">{taxLabel(cabysInfo.tax_rate, cabysInfo.tax_rate_code)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Código de impuesto</dt><dd className="font-semibold">{cabysInfo.tax_rate_code ? '01 (IVA)' : '—'}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Código de tarifa GTI</dt><dd className="font-semibold">{cabysInfo.tax_rate_code ?? '—'}</dd></div>
+                    </dl>
+                    {cabysInfo.tax_rate_code == null && <p role="alert" className="text-destructive">El catálogo no permite identificar la tarifa de este código (no figura como exento ni con un porcentaje admitido, o el código ya no está vigente). El producto no podrá ir en un comprobante electrónico hasta que el catálogo oficial lo aclare.</p>}
+                    <Button type="button" variant="link" className="h-auto p-0" onClick={() => { setCabysInfo(null); setForm(f => ({ ...f, cabys_code: '' })); }}>Quitar código CABYS</Button>
+                  </> : <p>Sin código CABYS. Mientras tanto se cobra con la tarifa general del 13 % y el producto no puede ir en un comprobante electrónico.</p>}
+                </div>
+                <div><Label>Unidad fiscal GTI</Label><Select value={String(form.gti_unit_code)} onValueChange={v=>setForm({...form,gti_unit_code:Number(v)})}><SelectTrigger aria-label="Unidad fiscal GTI"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="0">Sin definir</SelectItem><SelectItem value="1">Unidad (1)</SelectItem><SelectItem value="2">Kilogramo (2)</SelectItem><SelectItem value="5">Litro (5)</SelectItem><SelectItem value="100">Otros servicios (100, no validado)</SelectItem></SelectContent></Select><p className="text-xs">Libra: no se convierte automáticamente; defina la unidad fiscal con el administrador.</p></div>
                 <div className="flex gap-2 items-center"><Checkbox id="product-service" checked={form.is_service} onCheckedChange={v=>setForm({...form,is_service:v===true})}/><Label htmlFor="product-service">Servicio (emisión no validada)</Label></div>
                 {userRole === 'admin' && <div className="flex gap-2 items-center"><Checkbox id="product-test" checked={form.is_test} onCheckedChange={v=>setForm({...form,is_test:v===true})}/><Label htmlFor="product-test">Producto de prueba (no aparece en caja ni se vende)</Label></div>}
                 <div><Label>Stock</Label><Input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: parseFloat(e.target.value) || 0 })} /></div>
@@ -192,8 +212,8 @@ const Products = ({ userRole }: ProductsProps) => {
       {!loading && pending.length > 0 && (
         <Card className="border-amber-300 bg-amber-50"><CardContent className="p-4 space-y-2">
           <p className="font-semibold">{pending.length} de {products.length} productos sin clasificación fiscal</p>
-          <p className="text-sm">No se pueden incluir en un comprobante electrónico hasta completarla. El sistema no asigna códigos por su cuenta. En cada producto pulse Editar y:</p>
-          <ol className="text-sm list-decimal pl-5"><li>Busque el código CABYS por descripción y elija el que corresponde exactamente al producto.</li><li>Confirme la clasificación de IVA; la tarifa sugerida viene del catálogo oficial y puede ser distinta del 13 % actual, lo que cambia el impuesto al cobrar.</li><li>Confirme la unidad fiscal (unidad, kilogramo o litro). Los productos por libra requieren decidir la unidad con el contador.</li></ol>
+          <p className="text-sm">No se pueden incluir en un comprobante electrónico hasta completarla. En cada producto pulse Editar y:</p>
+          <ol className="text-sm list-decimal pl-5"><li>Busque el código CABYS por descripción y elija el que corresponde exactamente al producto.</li><li>El IVA y el código de tarifa se toman solos del catálogo oficial; no se digitan. Puede ser distinto del 13 % general, lo que cambia el impuesto al cobrar.</li><li>Elija la unidad fiscal (unidad, kilogramo o litro). Los productos por libra requieren decidir la unidad con el contador.</li></ol>
           <Button variant="outline" size="sm" onClick={() => setOnlyPending(!onlyPending)}>{onlyPending ? 'Ver todos los productos' : 'Ver solo los pendientes'}</Button>
         </CardContent></Card>
       )}
@@ -222,7 +242,9 @@ const Products = ({ userRole }: ProductsProps) => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  <Badge variant="outline">{p.fiscal_confirmed_at ? `CABYS ${p.cabys_code}` : 'Sin clasificación fiscal'}</Badge>
+                  <Badge variant="outline">{p.fiscal_confirmed_at ? `CABYS ${p.cabys_code}` : !p.cabys_code ? 'Sin clasificación fiscal' : p.tax_rate_code == null ? `CABYS ${p.cabys_code} · tarifa sin identificar` : `CABYS ${p.cabys_code} · falta unidad fiscal`}</Badge>
+                  {p.cabys?.description && <p className="text-xs text-muted-foreground">{p.cabys.description}</p>}
+                  <div className="flex justify-between"><span className="text-sm text-gray-600">IVA:</span><span className="text-sm">{p.cabys_code ? `${taxLabel(p.tax_rate, p.tax_rate_code)}${p.tax_rate_code ? ` · tarifa GTI ${p.tax_rate_code}` : ''}` : '13 % general (sin CABYS)'}</span></div>
                   {p.is_test && <Badge variant="secondary" className="ml-2">Producto de prueba · no aparece en caja ni se vende</Badge>}
                   <div className="flex justify-between"><span className="text-sm text-gray-600">Costo:</span><span className="font-medium text-gray-700">₡{Number(p.cost_price ?? 0).toFixed(2)}</span></div>
                   <div className="flex justify-between"><span className="text-sm text-gray-600">Precio venta:</span><span className="font-semibold text-green-600">₡{Number(p.price).toFixed(2)}</span></div>

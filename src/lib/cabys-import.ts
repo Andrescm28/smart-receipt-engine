@@ -1,4 +1,5 @@
-export interface CabysRow { code: string; description: string; tax_rate: number | null; categories: string[]; rule: string; }
+/** tax_raw keeps the catalog's original tax cell ("0.13", "1%", "Exento") so that an exempt code is never confused with an unexplained 0. */
+export interface CabysRow { code: string; description: string; tax_rate: number | null; tax_raw: string | null; categories: string[]; rule: string; }
 const norm = (s: unknown) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 // Reviewable rules: each one lists the official CABYS groups (code prefixes) it accepts, taken from the BCCR hierarchy.
 // Anything outside these prefixes is left out; the admin can still add single verified codes.
@@ -65,7 +66,8 @@ export function previewCabys(matrix: unknown[][]) {
       rate = parseCabysRate(rawRate);
       if (rate === undefined) { errors.push(`Fila ${i+1}: tarifa inválida`); continue; }
     }
-    rows.push({ code, description, tax_rate: rate, categories, rule });
+    const tax_raw = rawRate == null || rawRate === '' ? null : String(rawRate).trim().slice(0, 40);
+    rows.push({ code, description, tax_rate: rate, tax_raw, categories, rule });
   }
   return { rows, errors, excluded, duplicates, total: matrix.length-headerIndex-1 };
 }

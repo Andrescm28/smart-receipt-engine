@@ -13,12 +13,14 @@
 - [x] Importación del XLSX oficial hecha desde la pantalla del catálogo: 2 786 códigos guardados de 20 506; repetirla no duplicó ninguno.
 - [x] Clave de GTI guardada mediante formulario seguro como `GTI_SANDBOX_CLAVE`; emisión sigue apagada.
 - [x] Catálogo CABYS cargado (cambios hasta 01/06/2026); filtro por grupos oficiales del catálogo.
-- [ ] Clasificar los productos existentes con su código CABYS: espera que el administrador elija el código de cada producto.
+- [x] El IVA de cada producto sale solo de su código CABYS (servidor); nadie lo digita; los cambios del catálogo se propagan con historial.
+- [x] 6 productos de demostración clasificados (Coca Cola, Agua, Frijoles, Leche, Detergente, Pan).
+- [ ] Clasificar Aceite, Pechuga de pollo, Banano, Arroz blanco, Yogurt y Galletas: espera el dato físico de cada producto que define su código CABYS.
 - [x] Emisor de pruebas guardado (ERIC GERARDO VARGAS MOLINA, cuenta sandbox 4423, usuario 204590239), «Sucursal 3 — Pruebas» (sucursal 3, actividad 4711.1), «Caja 1» (terminal 1) y cajero asignado; emisión apagada.
 - [x] Pantalla «Prueba GTI» (admin): verificación previa, vista del documento y envío confirmado de un comprobante aislado sin venta ni inventario.
 - [x] Caja/sucursal del cobro derivadas del usuario en el servidor; terminal GTI puede quedar vacía y bloquea la emisión.
 - [x] Producto de prueba PRUEBA-ARROZ (₡1000 + 1 %, CABYS 2316100000100), marcado como prueba: oculto en caja y no vendible. Verificación previa completa con él (total ₡1010), sin enviar.
-- [ ] Primera prueba en sandbox desde «Prueba GTI»: la hace el administrador a mano escribiendo ENVIAR; ahí se sabrá si `GTI_SANDBOX_CLAVE` corresponde a la cuenta 4423.
+- [x] Primera prueba en sandbox enviada por el administrador el 26/12/2026: tiquete SRE-PRB-TE-0000000001 emitido por GTI (consecutivo 00300001040000003251, ₡1010).
 - [ ] Datos de producción de Los Juncales (cuenta 102779: usuario, sucursal, terminal, actividad): espera datos oficiales; no se usan en pruebas.
 
 # Acceso de cajeros por IP

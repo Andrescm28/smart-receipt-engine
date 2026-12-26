@@ -25,3 +25,7 @@ it('no group prefix belongs to two rules',()=>{
   const all=CABYS_RULES.flatMap(r=>r.prefixes);
   expect(all.filter(p=>all.some(q=>q!==p&&p.startsWith(q)))).toEqual([]);expect(new Set(all).size).toBe(all.length);
 });
+it('keeps the original tax cell so Exento is told apart from a bare zero',()=>{
+  const r=previewCabys([['Código','Descripción','Impuesto'],['3221000000000','Libros o textos escolares, impresos','Exento'],['2316100000100','Arroz blanco',0.01],['2349002010700','Pan cuadrado','1%'],['0123456789012','Frutas frescas',0],['0111200000100','Trigo duro','']]);
+  expect(r.rows.map(x=>[x.tax_rate,x.tax_raw])).toEqual([[0,'Exento'],[1,'0.01'],[1,'1%'],[0,'0'],[null,null]]);
+});

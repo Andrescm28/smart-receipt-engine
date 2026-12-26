@@ -28,6 +28,7 @@ export type Database = {
           filter_rule: string | null
           source: string
           tax_rate: number | null
+          tax_raw: string | null
           updated_at: string
           version_id: string | null
         }
@@ -45,6 +46,7 @@ export type Database = {
           filter_rule?: string | null
           source: string
           tax_rate?: number | null
+          tax_raw?: string | null
           updated_at?: string
           version_id?: string | null
         }
@@ -61,6 +63,7 @@ export type Database = {
           filter_rule?: string | null
           source?: string
           tax_rate?: number | null
+          tax_raw?: string | null
           updated_at?: string
           version_id?: string | null
         }
@@ -1060,6 +1063,58 @@ export type Database = {
           },
         ]
       }
+      product_tax_changes: {
+        Row: {
+          cabys_after: string | null
+          cabys_before: string | null
+          cabys_version_id: string | null
+          changed_by: string | null
+          created_at: string
+          id: string
+          product_code: string | null
+          product_id: string
+          product_name: string | null
+          reason: string
+          tax_rate_after: number | null
+          tax_rate_before: number | null
+          tax_rate_code_after: number | null
+          tax_rate_code_before: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          cabys_after?: string | null
+          cabys_before?: string | null
+          cabys_version_id?: string | null
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          product_code?: string | null
+          product_id: string
+          product_name?: string | null
+          reason: string
+          tax_rate_after?: number | null
+          tax_rate_before?: number | null
+          tax_rate_code_after?: number | null
+          tax_rate_code_before?: number | null
+        }
+        Update: {
+          cabys_after?: string | null
+          cabys_before?: string | null
+          cabys_version_id?: string | null
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          product_code?: string | null
+          product_id?: string
+          product_name?: string | null
+          reason?: string
+          tax_rate_after?: number | null
+          tax_rate_before?: number | null
+          tax_rate_code_after?: number | null
+          tax_rate_code_before?: number | null
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           active: boolean
@@ -1314,6 +1369,21 @@ export type Database = {
           description: string
           tax_rate: number
         }[]
+      }
+      cabys_search_fiscal: {
+        Args: { p_limit?: number; p_query: string }
+        Returns: {
+          category_1: string
+          code: string
+          description: string
+          tax_rate: number
+          tax_rate_code: number
+          tax_raw: string
+        }[]
+      }
+      cabys_tarifa_code: {
+        Args: { _rate: number; _raw: string }
+        Returns: number
       }
       fiscal_claim: {
         Args: { p_actor: string; p_comprobante_id: string }

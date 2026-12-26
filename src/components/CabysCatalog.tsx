@@ -20,7 +20,8 @@ const CabysCatalog = () => {
   const [preview,setPreview]=useState<ReturnType<typeof previewCabys>|null>(null); const [version,setVersion]=useState(''); const [date,setDate]=useState(''); const [manual,setManual]=useState('');
   const q=useQuery({queryKey:['cabys-stats'],queryFn:async()=>{
     const [codes,runs] = await Promise.all([supabase.from('cabys_codes').select('code',{head:true,count:'exact'}),supabase.from('cabys_import_runs').select('*').order('created_at',{ascending:false}).limit(10)]);
-    if(codes.error||runs.error)throw codes.error||runs.error; return {count:codes.count??0,runs:runs.data??[]};
+    const changes = await supabase.from('product_tax_changes').select('*').order('created_at',{ascending:false}).limit(30);
+    if(codes.error||runs.error||changes.error)throw codes.error||runs.error||changes.error; return {count:codes.count??0,runs:runs.data??[],changes:changes.data??[]};
   }});
   const loadFile=async(f:File|undefined)=>{
     setPreview(null);setFile(f??null);if(!f)return;
@@ -41,7 +42,7 @@ const CabysCatalog = () => {
   };
   const add=async()=>{setBusy(true);const {data,error}=await supabase.functions.invoke('cabys-add-code',{body:{code:manual}});setBusy(false);if(error||data?.error)return toast({title:'No se pudo agregar',description:data?.error??error?.message,variant:'destructive'});setManual('');qc.invalidateQueries({queryKey:['cabys-stats']});toast({title:'Código oficial guardado',description:data.description});};
   return <div className="space-y-6"><h1 className="text-3xl font-bold">Catálogo CABYS</h1>
-    <p className="text-muted-foreground">Solo el surtido del supermercado. No se asignan códigos automáticamente a los productos.</p>
+    <p className="text-muted-foreground">Solo el surtido del supermercado. El IVA de cada producto se toma de su código CABYS; si el catálogo cambia una tarifa, los productos que usan ese código se actualizan y queda registrado abajo. Las ventas ya hechas no cambian.</p>
     {q.isError?<div role="alert">No se pudo cargar el catálogo. <Button onClick={()=>q.refetch()}>Reintentar</Button></div>:<p className="font-semibold">{q.isLoading?'Cargando…':`${q.data?.count} códigos guardados`}</p>}
     <Card><CardHeader><CardTitle>Importar archivo oficial XLSX / CSV</CardTitle></CardHeader><CardContent className="space-y-4">
       <p>Suba el archivo oficial del BCCR. Volver a importar actualiza los códigos existentes sin duplicarlos ni borrar los demás.</p>
@@ -52,12 +53,13 @@ const CabysCatalog = () => {
       <div><Label htmlFor="cabys-file">Archivo oficial (máximo 30 MB)</Label><Input id="cabys-file" type="file" accept=".xlsx,.csv" disabled={busy} onChange={e=>loadFile(e.target.files?.[0])}/></div>
       <div className="grid gap-4 sm:grid-cols-2"><div><Label htmlFor="cabys-version">Versión / nombre del catálogo</Label><Input id="cabys-version" value={version} onChange={e=>setVersion(e.target.value)} placeholder="Versión indicada en el archivo"/></div><div><Label htmlFor="cabys-date">Vigente desde (según archivo oficial)</Label><Input id="cabys-date" type="date" value={date} onChange={e=>setDate(e.target.value)}/></div></div>
       {preview&&<><p>Vista previa: {preview.total} filas · {preview.rows.length} relevantes · {preview.excluded} excluidas · {preview.duplicates} duplicadas · {preview.errors.length} errores</p>
-        <div className="max-h-72 overflow-auto border rounded"><table className="w-full text-sm"><thead><tr><th>Código</th><th>Descripción</th><th>IVA sugerido</th><th>Regla</th></tr></thead><tbody>{preview.rows.slice(0,50).map(r=><tr key={r.code}><td className="p-2 font-mono">{r.code}</td><td className="p-2">{r.description}</td><td className="p-2">{r.tax_rate==null?'Sin tarifa':`${r.tax_rate}%`}</td><td className="p-2">{r.rule}</td></tr>)}</tbody></table></div>
+        <div className="max-h-72 overflow-auto border rounded"><table className="w-full text-sm"><thead><tr><th>Código</th><th>Descripción</th><th>IVA</th><th>Regla</th></tr></thead><tbody>{preview.rows.slice(0,50).map(r=><tr key={r.code}><td className="p-2 font-mono">{r.code}</td><td className="p-2">{r.description}</td><td className="p-2">{r.tax_rate==null?'Sin tarifa':`${r.tax_rate}%`}</td><td className="p-2">{r.rule}</td></tr>)}</tbody></table></div>
         {preview.errors.slice(0,5).map(e=><p key={e} className="text-destructive text-sm">{e}</p>)}
         <Button disabled={busy||!version.trim()||!preview.rows.length} onClick={importRows}>{busy?'Importando…':'Confirmar importación del subconjunto'}</Button></>}
     </CardContent></Card>
     <Card><CardHeader><CardTitle>Agregar un código puntual del surtido</CardTitle></CardHeader><CardContent className="space-y-3"><p>Se verifica en el servicio oficial de Hacienda. No reemplaza la importación del catálogo.</p><Label htmlFor="cabys-manual">Código CABYS (13 dígitos)</Label><Input id="cabys-manual" value={manual} maxLength={13} onChange={e=>setManual(e.target.value.replace(/\D/g,''))}/><Button disabled={busy||manual.length!==13} onClick={add}>Verificar y agregar código</Button></CardContent></Card>
     <Card><CardHeader><CardTitle>Historial de importaciones</CardTitle></CardHeader><CardContent>{!q.data?.runs.length?<p>Sin importaciones.</p>:q.data.runs.map(r=><div key={r.id} className="border-b py-3"><p>{r.file_name} · {r.status} · {new Date(r.created_at).toLocaleString('es-CR')}</p><p className="text-sm">Nuevos: {r.inserted_rows} · Actualizados: {r.updated_rows} · Sin cambios: {r.unchanged_rows} · Rechazados: {r.rejected_rows}</p></div>)}</CardContent></Card>
+    <Card><CardHeader><CardTitle>Cambios de CABYS e IVA en productos</CardTitle></CardHeader><CardContent>{!q.data?.changes.length?<p>Sin cambios registrados.</p>:<div className="overflow-auto"><table className="w-full text-sm"><thead><tr>{['Fecha','Producto','CABYS','IVA antes','IVA ahora','Motivo'].map(h=><th key={h} className="p-2 text-left">{h}</th>)}</tr></thead><tbody>{q.data.changes.map(c=><tr key={c.id} className="border-t"><td className="p-2 whitespace-nowrap">{new Date(c.created_at).toLocaleString('es-CR')}</td><td className="p-2">{c.product_name} <span className="text-muted-foreground">({c.product_code})</span></td><td className="p-2 font-mono">{c.cabys_after??'—'}</td><td className="p-2">{c.tax_rate_before==null?'—':`${Number(c.tax_rate_before)} %`}</td><td className="p-2">{`${Number(c.tax_rate_after)} %`}{c.tax_rate_code_after?` · tarifa ${c.tax_rate_code_after}`:' · sin tarifa GTI'}</td><td className="p-2">{c.reason}</td></tr>)}</tbody></table></div>}</CardContent></Card>
   </div>;
 };
 export default CabysCatalog;

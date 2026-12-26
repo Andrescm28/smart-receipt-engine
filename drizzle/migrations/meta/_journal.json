@@ -85,6 +85,13 @@
       "when": 1798221542382,
       "tag": "0011_test_only_products",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798257179524,
+      "tag": "0012_cabys_is_the_source_of_product_vat",
+      "breakpoints": true
     }
   ]
 }

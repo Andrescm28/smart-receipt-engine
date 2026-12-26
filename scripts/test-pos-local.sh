@@ -3,6 +3,8 @@
 # All data, socket and logs live under /tmp; no Cloud connection or GTI HTTP call is used.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# Run the real PostgreSQL binaries, not a symlink, so that the server finds its own libraries.
+export PATH="$(dirname "$(readlink -f "$(command -v initdb)")"):$PATH"
 WORK="$(mktemp -d /tmp/pos-sql-test.XXXXXX)"
 SOCK="$WORK/socket"
 mkdir -p "$SOCK"
